@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#122f27">
-<title>El Secret del Cuco · Prova 2B</title>
+<title>El Secret del Cuco · Prova 2C</title>
 <style>
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -24,7 +24,8 @@ pre{font:14px/1.5 monospace;white-space:pre-wrap;overflow-wrap:anywhere;user-sel
 video{width:100%;height:100%;object-fit:cover;display:block}
 #cuco-visor span{position:absolute;background:#0d211ee8;color:white;border-radius:10px;padding:6px 12px;font-weight:700;top:10px;left:10px}
 #cuco-visor #cuco-gir{left:auto;right:10px;color:#ffdc8d}
-#cuco-visor #cuco-fletxa{top:50%;transform:translateY(-50%);font-size:24px;color:#ffdf8a}
+#cuco-visor #cuco-fletxa{transform:translate(-50%,-50%);font-size:24px;color:#ffdf8a;padding:3px 8px}
+#cuco-visor span{pointer-events:none}
 #cuco-centre{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);height:32px;width:32px;border:2px solid white;box-shadow:0 0 0 2px #122f27,inset 0 0 0 2px #122f27;border-radius:50%;pointer-events:none}
 #cuco-sarro{position:absolute;top:50%;transform:translate(-50%,-50%);background:transparent;width:84px;height:90px;padding:0;margin:0;filter:drop-shadow(0 3px 4px #0009)}
 #cuco-sarro:enabled{outline:3px solid #ffe18d;border-radius:50%;background:#ffdf8a33}
@@ -36,10 +37,10 @@ details{margin-top:16px;border-top:1px solid #bac5b9}
 </head>
 <body>
 <main>
-<header><b>CARDÓS 360</b><b>PROVA 2B</b></header>
+<header><b>CARDÓS 360</b><b>PROVA 2C</b></header>
 <div id="cuco-intro">
   <h1>El Secret del Cuco</h1>
-  <p>Tria un punt llunyà fàcil de reconèixer. Sense moure't de lloc, fixa-hi el sarró de la Roser i comprova si el tornes a trobar.</p>
+  <p>Fixa el sarró sobre una referència llunyana. Sense moure’t de lloc, apunta més amunt i més avall. El sarró ha de quedar sobre la mateixa referència.</p>
   <button id="cuco-inici">Activar càmera i orientació</button>
   <small>Obre la prova directament a Chrome o Safari. No grava ni envia imatges. No cal codi ni GPS.</small>
 </div>
@@ -73,8 +74,9 @@ details{margin-top:16px;border-top:1px solid #bac5b9}
 </main>
 <script>
 (() => {
-  // Només provem l'ancoratge horitzontal. No hi ha cap connexió amb la partida.
-  const config = { campVisual:45, tolerancia:10, espera:600, girMinim:60 };
+  // Camp horitzontal estimat del vídeo. L'òptica real varia segons el mòbil.
+  const config = { campVisual:45, tolerancia:10, espera:600, girMinim:60, verticalMinim:15 };
+  const rad=Math.PI/180;
   const el = nom => document.getElementById("cuco-" + nom);
   const video = el("video"), sarro = el("sarro"), fletxa = el("fletxa");
   const estat = text => { if (el("estat").textContent !== text) el("estat").textContent = text; };
@@ -84,18 +86,20 @@ details{margin-top:16px;border-top:1px solid #bac5b9}
   let sessio=0, activa=false, timer, camera="", sensor="", font="", ultima=0;
   let rumb=null, inclinacio=null, objectiu=null, girMax=0, iniciFocus=null, retorn=null;
   let x=0, y=0, anterior=null, final=false, salt=0;
+  let elevacio=null, retornY=null, pujada=0, baixada=0, balanceig=0;
 
   // Mateixa projecció de la càmera posterior que a Campirme amb el mòbil dret.
   function orientar(e) {
     const ios = Number.isFinite(e.webkitCompassHeading) && e.webkitCompassHeading >= 0;
     if (!ios && (!(e.absolute || e.type==="deviceorientationabsolute") || !Number.isFinite(e.alpha))) return;
     if (!Number.isFinite(e.beta) || !Number.isFinite(e.gamma)) return;
-    const rad=Math.PI/180, b=e.beta*rad, g=e.gamma*rad, a=e.alpha*rad;
-    inclinacio = Math.asin(-Math.cos(b)*Math.cos(g))/rad;
+    const b=e.beta*rad, g=e.gamma*rad, a=e.alpha*rad;
+    const altura = Math.asin(-Math.cos(b)*Math.cos(g))/rad;
     ultima=Date.now();
     font=ios ? "webkitCompassHeading" : "Euler absolut";
-    if (Math.abs(inclinacio)>25 || e.beta<=0 || innerWidth>innerHeight) {
-      sensor="Posa el mòbil dret i apunta cap a l’horitzó.";
+    // Prop de la vertical absoluta el rumb és indeterminat. Conservem el punt fixat.
+    if (Math.abs(altura)>80 || e.beta<=0 || innerWidth>innerHeight) {
+      sensor="Torna a posar el mòbil dret i acosta’l a l’horitzó.";
       rumb=null; return;
     }
     if (ios && e.webkitCompassAccuracy<0) {
@@ -109,20 +113,52 @@ details{margin-top:16px;border-top:1px solid #bac5b9}
     if (rumb!==null && Math.abs(diferencia(angle,anterior))>45) salt=Date.now();
     anterior=angle;
     const pes=rumb===null ? 1 : 0.26;
+    inclinacio = rumb===null ? altura : inclinacio+pes*(altura-inclinacio);
+    balanceig = Math.atan2(-Math.cos(b)*Math.sin(g),Math.sin(b));
     x=(1-pes)*x+pes*Math.cos(angle*rad);
     y=(1-pes)*y+pes*Math.sin(angle*rad);
     rumb=normalitza(Math.atan2(y,x)/rad);
     sensor=font;
   }
 
+  // Projectem la direcció guardada sobre el vídeo. Quan apuntem amunt,
+  // la mateixa referència baixa a la pantalla. També compensem el gir lateral.
+  function projectar(dx) {
+    const h=inclinacio*rad, v=elevacio*rad, angle=dx*rad;
+    const horitzontal=Math.cos(v)*Math.sin(angle);
+    const vertical=Math.cos(h)*Math.sin(v)-Math.sin(h)*Math.cos(v)*Math.cos(angle);
+    const davant=Math.sin(h)*Math.sin(v)+Math.cos(h)*Math.cos(v)*Math.cos(angle);
+    const ample=video.clientWidth, alt=video.clientHeight;
+    // object-fit: cover pot retallar el vídeo pels costats o per dalt i baix.
+    const ampleReal=Math.max(ample,alt*video.videoWidth/video.videoHeight);
+    const focal=ampleReal/(2*Math.tan(config.campVisual*rad/2));
+    const c=Math.cos(balanceig), s=Math.sin(balanceig);
+    const px=davant>0 ? focal*(horitzontal*c+vertical*s)/davant : dx;
+    const py=davant>0 ? focal*(horitzontal*s-vertical*c)/davant : inclinacio-elevacio;
+    const visible=davant>0 && Math.abs(px)<=ample/2 && Math.abs(py)<=alt/2;
+    sarro.hidden=!visible;
+    fletxa.hidden=visible;
+    if (visible) {
+      sarro.style.left=(50+100*px/ample)+"%";
+      sarro.style.top=(50+100*py/alt)+"%";
+    } else {
+      const escala=Math.max(Math.abs(px)/(ample/2-26),Math.abs(py)/(alt/2-28),0.0001);
+      fletxa.style.left=(ample/2+px/escala)+"px";
+      fletxa.style.top=(alt/2+py/escala)+"px";
+      const sector=Math.round(Math.atan2(py,px)/(Math.PI/4));
+      fletxa.textContent="→↘↓↙←↖↑↗"[(sector+8)%8];
+    }
+    return visible;
+  }
   function informe() {
     el("informe").textContent=[
-      "Cardós 360 · Cuco 2B", navigator.userAgent,
+      "Cardós 360 · Cuco 2C", navigator.userAgent,
       (window.top===window.self?"Pàgina directa":"Iframe")+" · "+(isSecureContext?"Context segur":"Context no segur"),
       "Càmera · "+camera, "Orientació · "+sensor,
       "Rumb "+graus(rumb)+" · Inclinació "+graus(inclinacio),
-      "Sarró "+graus(objectiu)+" · Gir màxim "+graus(girMax),
-      "Desviació en tocar-lo "+graus(retorn),el("estat").textContent
+      "Sarró · Rumb "+graus(objectiu)+" · Elevació "+graus(elevacio),
+      "Gir màxim "+graus(girMax)+" · Amunt "+graus(pujada)+" · Avall "+graus(baixada),
+      "Desviació en tocar-lo · X "+graus(retorn)+" · Y "+graus(retornY),el("estat").textContent
     ].join("\n");
   }
   function pintar() {
@@ -133,8 +169,8 @@ details{margin-top:16px;border-top:1px solid #bac5b9}
     }
     const llest=rumb!==null && video.readyState>=2 && !video.paused;
     el("rumb").textContent=graus(rumb);
-    el("dades").textContent=camera+" · "+sensor;
-    el("fixar").disabled=!llest;
+    el("dades").textContent=camera+" · "+sensor+(llest?" · Inclinació "+graus(inclinacio):"");
+    el("fixar").disabled=!llest || ara-salt<1200;
     if (!llest || ara-salt<1200) {
       sarro.hidden=fletxa.hidden=el("gir").hidden=true;
       iniciFocus=null;
@@ -144,41 +180,37 @@ details{margin-top:16px;border-top:1px solid #bac5b9}
       sarro.hidden=fletxa.hidden=el("gir").hidden=true;
       estat("Centra la referència al cercle i fixa el sarró.");
     } else {
-      const dx=diferencia(objectiu,rumb);
-      if (!final) girMax=Math.max(girMax,Math.abs(dx));
-      el("gir").hidden=false;
-      el("gir").textContent="Gir "+graus(-dx);
-      if (Math.abs(dx)>config.campVisual/2) {
-        sarro.hidden=true;
-        fletxa.hidden=false;
-        fletxa.style.left=dx<0?"8px":"auto";
-        fletxa.style.right=dx>0?"8px":"auto";
-        fletxa.textContent=dx<0?"←":"→";
-      } else {
-        fletxa.hidden=true;
-        sarro.hidden=false;
-        sarro.style.left=(50+100*dx/config.campVisual)+"%";
+      const dx=diferencia(objectiu,rumb), dy=inclinacio-elevacio;
+      if (!final) {
+        girMax=Math.max(girMax,Math.abs(dx));
+        pujada=Math.max(pujada,dy);
+        baixada=Math.max(baixada,-dy);
       }
-      if (Math.abs(dx)>config.tolerancia || girMax<config.girMinim) iniciFocus=null;
+      el("gir").hidden=false;
+      el("gir").textContent="Y "+graus(dy);
+      const visible=projectar(dx);
+      const mogut=Math.max(pujada,baixada)>=config.verticalMinim || girMax>=config.girMinim;
+      if (!visible || Math.abs(dx)>config.tolerancia || Math.abs(dy)>config.tolerancia || !mogut) iniciFocus=null;
       else if (iniciFocus===null) iniciFocus=ara;
       sarro.disabled=final || iniciFocus===null || ara-iniciFocus<config.espera;
-      if (final) estat("Sarró recuperat! Desviació en tocar-lo "+graus(retorn)+".");
-      else if (girMax<config.girMinim) estat("Gira uns 90° a la dreta fins que el sarró quedi fora de la imatge.");
-      else if (iniciFocus===null) estat("Torna a apuntar al punt inicial. Segueix la fletxa.");
+      if (final) estat("Sarró recuperat! X "+graus(retorn)+" · Y "+graus(retornY));
+      else if (!mogut) estat("Inclina el mòbil almenys 15° amunt o avall.");
+      else if (iniciFocus===null) estat(visible?"Torna a centrar el sarró.":"Segueix la fletxa per retrobar el sarró.");
       else estat(sarro.disabled?"Mantén el mòbil quiet…":"Toca el sarró per obrir-lo.");
     }
     if (el("detall").open) informe();
   }
   el("fixar").onclick=()=>{
     if (rumb===null) return;
-    objectiu=rumb; girMax=0; iniciFocus=retorn=null; final=false;
+    objectiu=rumb; elevacio=inclinacio;
+    girMax=pujada=baixada=0; iniciFocus=retorn=retornY=null; final=false;
     el("fixar").textContent="Tornar a fixar";
     pintar();
   };
   sarro.onclick=()=>{
     pintar();
     if (sarro.disabled || sarro.hidden) return;
-    retorn=diferencia(rumb,objectiu); final=true;
+    retorn=diferencia(rumb,objectiu); retornY=inclinacio-elevacio; final=true;
     pintar(); informe();
   };
   function aturar() {
@@ -242,14 +274,15 @@ details{margin-top:16px;border-top:1px solid #bac5b9}
     if(activa) return;
     activa=true; sessio++;
     rumb=inclinacio=objectiu=retorn=iniciFocus=anterior=null;
-    girMax=salt=ultima=0; final=false;
+    elevacio=retornY=null;
+    girMax=pujada=baixada=salt=ultima=0; final=false;
     camera="Esperant la càmera"; sensor="Esperant l’orientació…";
     el("detall").open=false;
     el("copiar").textContent="Copiar diagnòstic";
     el("intro").hidden=true;
     el("visor").hidden=el("controls").hidden=false;
     el("fixar").textContent="Fixar el sarró";
-    pintar(); timer=setInterval(pintar,50);
+    pintar(); timer=setInterval(pintar,25);
     // Demanem tots dos permisos des del toc inicial, també a Safari.
     sensors(sessio); obrir(sessio);
   };
