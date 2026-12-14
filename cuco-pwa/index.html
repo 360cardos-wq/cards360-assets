@@ -62,6 +62,245 @@ input[type=range]{width:100%;min-height:44px;accent-color:#1f563d}
 </head>
 <body>
 <main>
+<style>.header{
+
+    position:sticky;
+
+    top:0;
+
+    z-index:1000;
+
+    background:
+        linear-gradient(
+            rgba(38,51,45,.58),
+            rgba(38,51,45,.82)
+        ),
+        url("../assets/header.jpeg");
+        
+    color:white;
+
+    border-radius:0 0 24px 24px;
+
+    padding:16px 18px 18px;
+
+    margin-bottom:18px;
+
+    box-shadow:
+        0 8px 24px rgba(15,23,42,.18);
+
+}
+
+.header-top{
+
+    display:flex;
+
+    align-items:center;
+
+    gap:14px;
+
+}
+
+.activitat-icona{
+
+    font-size:48px;
+
+    width:58px;
+
+    height:58px;
+
+    display:flex;
+
+    align-items:center;
+
+    justify-content:center;
+
+    flex:none;
+
+}
+
+.header-titol{
+
+    flex:1;
+
+}
+
+.activitat-nom{
+
+    font-size:var(--text-xl);
+
+    font-weight:bold;
+
+}
+
+.missio-numero{
+
+    font-size:var(--text-s);
+
+    opacity:.8;
+
+    margin-top:4px;
+
+}
+
+.cronometre{
+
+    font-size:var(--text-timer);
+
+    font-weight:bold;
+
+    color:#4ADE80;
+
+    font-family:monospace;
+
+}
+
+.equip-card{
+
+    margin-top:18px;
+
+    padding:14px;
+
+    border-radius:14px;
+
+    background:rgba(255,255,255,.08);
+
+    font-size:var(--text-s);
+
+}
+
+.progress-container{
+
+    margin-top:18px;
+
+}
+
+.progress-header{
+
+    display:flex;
+
+    justify-content:space-between;
+
+    align-items:center;
+
+    margin-bottom:10px;
+
+    font-size:var(--text-s);
+
+    font-weight:700;
+
+    opacity:.95;
+
+}
+
+.progress-bar{
+
+    width:100%;
+
+    height:14px;
+
+    background:rgba(255,255,255,.12);
+
+    border-radius:999px;
+
+    overflow:hidden;
+
+    box-shadow:
+        inset 0 1px 3px rgba(0,0,0,.18);
+
+}
+
+.progress-fill{
+
+    height:100%;
+
+    width:0%;
+
+    background:
+        linear-gradient(
+            90deg,
+            #7ddc92 0%,
+            #4ade80 100%
+        );
+
+    border-radius:999px;
+
+    box-shadow:
+        0 0 10px rgba(74,222,128,.25);
+
+    transition:
+        width .5s ease;
+
+}
+#cuco-header{--text-xl:clamp(17px,5vw,25px);--text-timer:clamp(17px,5vw,26px);--text-s:15px;position:relative;padding:12px;background-position:center;background-size:cover;margin:0 0 12px;line-height:1.2}
+#cuco-header .header-top{gap:7px}
+#cuco-header .activitat-icona{width:26px;height:30px;font-size:23px}
+#cuco-header .progress-container{margin-top:8px}
+#cuco-header .progress-header{margin-bottom:4px}
+#cuco-header .progress-bar{height:7px}
+#cuco-header .equip-card{margin-top:8px;padding:7px;overflow-wrap:anywhere}
+body.integrat{background:#eef2f6;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+body.integrat main{padding:0 8px 16px}
+body.integrat header{display:none}
+body.integrat #cuco-prova,body.integrat #cuco-resguard{border-radius:20px;padding:14px;background:white;box-shadow:0 4px 14px #0f172a10}
+body.integrat button:not(#cuco-sarro):not(.aux):not([data-mode]){background:#26332d}
+body.integrat:has(#cuco-mirar:not([hidden])) :is(#cuco-tipus,#cuco-nom,#cuco-header .progress-container,#cuco-header .equip-card){display:none}
+body.integrat:has(#cuco-mirar:not([hidden])) #cuco-visor{margin-top:0}
+
+</style><div class="header" id="cuco-header" hidden>
+
+    <div class="header-top">
+
+        <div id="activitatIcona" class="activitat-icona">
+            🧭
+        </div>
+
+        <div class="header-titol">
+
+            <div id="activitatNom" class="activitat-nom">
+                El Secret del Cuco
+            </div>
+
+
+
+        </div>
+
+        <div id="cronometre" class="cronometre">
+            00:00:00
+        </div>
+
+    </div>
+
+    <div class="progress-container">
+
+        <div class="progress-header">
+
+            <span>
+                Progrés
+            </span>
+
+            <span id="progressText">
+                1 / 3
+            </span>
+
+        </div>
+
+        <div class="progress-bar">
+
+            <div id="progressFill"
+                 class="progress-fill">
+            </div>
+
+        </div>
+
+    </div>
+
+    <div class="equip-card">
+
+        👥 <span id="equip">Cardós 360</span>
+
+    </div>
+
+</div>
 <header><b>CARDÓS 360</b><b>PROVA 2D</b></header>
 <section id="cuco-inici">
  <h1>El Secret del Cuco</h1>
@@ -904,7 +1143,7 @@ function dibuixarEsferaCampirme() {
   // La prova 2D conserva el selector. La fase 3 obre només el sarró.
   let retorn=null;
   const params=new URLSearchParams(location.hash.slice(1)), marca=params.get("sarro");
-  const esJoc=new URLSearchParams(location.search).get("v")==="3";
+  const esJoc=["3","3b"].includes(new URLSearchParams(location.search).get("v"));
   if(esJoc){
     const camp=/^\d{5}$/.test(marca||"");
     const fase=el("fase"), etiqueta=document.querySelector("header b:last-child");
@@ -922,6 +1161,81 @@ function dibuixarEsferaCampirme() {
       el("stop").onclick=camp?()=>{parar();window.close();el("prova").hidden=true;el("resguard").hidden=false;el("resguard").textContent="Torna a la pestanya de la partida."}:tornar;
     }
     if(camp){
+      document.body.classList.add("integrat");
+      el("header").hidden=false;
+      let partida=null,rellotge;
+      function actualitzarCronometre(){
+
+    if(
+        !partida ||
+        !partida.inici
+    ){
+        return;
+    }
+
+    const inici =
+        new Date(partida.inici).getTime();
+
+    const ara =
+        Date.now();
+
+    let segons =
+        Math.floor(
+            (ara - inici) / 1000
+        );
+
+    const hores =
+        Math.floor(segons / 3600);
+
+    segons =
+        segons % 3600;
+
+    const minuts =
+        Math.floor(segons / 60);
+
+    const segonsFinal =
+        segons % 60;
+
+    const crono =
+        document.getElementById("cronometre");
+
+    if(crono){
+
+        crono.innerText =
+            format2(hores) +
+            ":" +
+            format2(minuts) +
+            ":" +
+            format2(segonsFinal);
+
+    }
+
+}
+function format2(valor) {
+
+    valor = Number(valor) || 0;
+
+    return valor < 10
+        ? "0" + valor
+        : String(valor);
+
+}
+      const campId=n=>document.getElementById(n);
+      campId("progressFill").style.width="33.33%";
+      campId("cronometre").textContent="—";
+      window.addEventListener("message",e=>{
+        if(!window.opener||e.source!==window.opener||e.data?.cucoCap!==marca||
+           !/^https:\/\/[\w.-]+\.googleusercontent\.com$/.test(e.origin))return;
+        const x=e.data;
+        if(!Number.isFinite(Date.parse(x.inici)))return;
+        partida={inici:x.inici};
+        campId("equip").textContent=x.equip+" · "+x.punts+" / "+x.maxim+" punts";
+        campId("progressText").textContent=x.parada+" / "+x.total;
+        campId("progressFill").style.width=(100*x.parada/x.total)+"%";
+        clearInterval(rellotge);actualitzarCronometre();rellotge=setInterval(actualitzarCronometre,1000);
+      });
+      if(window.opener)window.opener.postMessage({cucoCap:marca},"*");
+
       buscar(m=>{
         const c=String(["","FULL","BOIRA","MANUAL"].indexOf(m))+marca;
         const full=el("resguard");el("prova").hidden=true;pas="";full.hidden=false;
