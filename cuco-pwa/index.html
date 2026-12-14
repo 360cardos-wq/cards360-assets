@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#122f27">
-<title>El Secret del Cuco · Prova 2C</title>
+<title>El Secret del Cuco · Prova 2D</title>
 <style>
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -21,73 +21,329 @@ small{display:block;font-size:15px;margin-top:10px}
 summary{padding:14px 0}
 pre{font:14px/1.5 monospace;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
 #cuco-visor{position:relative;overflow:hidden;border-radius:18px;background:#10261f;margin-top:12px;height:49vh;height:49dvh;min-height:218px}
-video{width:100%;height:100%;object-fit:cover;display:block}
+video,#cuco-foto{width:100%;height:100%;object-fit:cover;display:block}
 #cuco-visor span{position:absolute;background:#0d211ee8;color:white;border-radius:10px;padding:6px 12px;font-weight:700;top:10px;left:10px}
 #cuco-visor #cuco-gir{left:auto;right:10px;color:#ffdc8d}
 #cuco-visor #cuco-fletxa{transform:translate(-50%,-50%);font-size:24px;color:#ffdf8a;padding:3px 8px}
 #cuco-visor span{pointer-events:none}
 #cuco-centre{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);height:32px;width:32px;border:2px solid white;box-shadow:0 0 0 2px #122f27,inset 0 0 0 2px #122f27;border-radius:50%;pointer-events:none}
 #cuco-sarro{position:absolute;top:50%;transform:translate(-50%,-50%);background:transparent;width:84px;height:90px;padding:0;margin:0;filter:drop-shadow(0 3px 4px #0009)}
-#cuco-sarro:enabled{outline:3px solid #ffe18d;border-radius:50%;background:#ffdf8a33}
+#cuco-sarro:enabled:not(.perfil){outline:3px solid #ffe18d;border-radius:50%;background:#ffdf8a33}
 #cuco-estat{font-weight:650}
 #cuco-dades{font-variant-numeric:tabular-nums}
 #cuco-controls{display:flex;gap:8px}
 details{margin-top:16px;border-top:1px solid #bac5b9}
+#cuco-visor{touch-action:none;user-select:none;background:linear-gradient(#7899a5,#334f43)}
+#cuco-foto{pointer-events:none;position:absolute;inset:0;width:150%;height:140%;left:-25%;top:-20%}
+#cuco-visor #cuco-gir{pointer-events:none}
+#cuco-sarro{transition:filter .15s;font-size:52px;line-height:1;display:grid;place-items:center}
+#cuco-sarro:disabled{opacity:1}
+#cuco-sarro.perfil{width:100%;height:auto;pointer-events:none}
+#cuco-sarro img,#cuco-sarro svg{width:100%;display:block}
+#cuco-sarro img{max-height:102px;object-fit:contain}
+#cuco-sarro.perfil img{max-height:none}
+#cuco-sarro strong{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:44px;height:44px;border:4px solid #e63823;box-shadow:0 0 0 2px white;border-radius:50%}
+#cuco-modes{display:flex;gap:6px}
+#cuco-modes button{padding:9px 3px;font-size:15px}
+#cuco-modes [aria-pressed=true]{color:white;background:#123d30}
+#cuco-esfera{display:block;width:min(56vw,230px);margin:14px auto}
+#cuco-agulla,#cuco-rosa{transform-origin:150px 150px}
+#cuco-ruta button{display:flex;align-items:center;text-align:left;gap:14px;background:white;color:#183a2d;border:1px solid #cad6ca}
+#cuco-ruta b{color:#8f441c;min-width:30px}
+#cuco-ruta span{flex:1}
+#cuco-ruta em{font-size:13px;font-style:normal}
+#cuco-ruta h2{margin:18px 0 4px;font-size:14px;text-transform:uppercase;letter-spacing:.07em}
+#cuco-dades,#cuco-estat{margin:7px 0;font-size:16px}
+#cuco-avís{color:#7d330f}
+#cuco-trans{display:flex;align-items:center;gap:12px}
+input[type=range]{width:100%;min-height:44px;accent-color:#1f563d}
+#cuco-fet{padding:14px;background:#dcead8;margin:10px 0;border-radius:12px}
 </style>
 </head>
 <body>
 <main>
-<header><b>CARDÓS 360</b><b>PROVA 2C</b></header>
-<div id="cuco-intro">
-  <h1>El Secret del Cuco</h1>
-  <p>Fixa el sarró sobre una referència llunyana. Sense moure’t de lloc, apunta més amunt i més avall. El sarró ha de quedar sobre la mateixa referència.</p>
-  <button id="cuco-inici">Activar càmera i orientació</button>
-  <small>Obre la prova directament a Chrome o Safari. No grava ni envia imatges. No cal codi ni GPS.</small>
-</div>
-<div id="cuco-visor" hidden>
+<header><b>CARDÓS 360</b><b>PROVA 2D</b></header>
+<section id="cuco-inici">
+ <h1>El Secret del Cuco</h1>
+ <p>Tria una escena per provar la guia d’arribada i el visor. No cal codi. La prova no dona punts.</p>
+ <div id="cuco-ruta"></div>
+ <details><summary>Configuració de la prova</summary>
+ <label><input id="cuco-demo" type="checkbox" checked> Demostració des de qualsevol lloc</label>
+ <small>En desactivar-la, només podràs obrir escenes amb dades de camp configurades. Les imatges, la ubicació i els angles no s’envien al servidor.</small>
+ <button class="aux" id="cuco-netejar">Esborrar les marques de prova</button></details>
+</section>
+<section id="cuco-prova" hidden>
+ <h1 id="cuco-nom"></h1>
+ <small id="cuco-tipus"></small>
+ <div id="cuco-guia" hidden>
+ <p><b>1 · Arribar-hi</b> · Mantén el mòbil pla.</p>
+ <svg id="cuco-esfera" viewBox="0 0 300 300" role="img" aria-label="Brúixola d’arribada">
+ <circle cx="150" cy="150" r="146" stroke="#674622" stroke-width="4" fill="#f3e7c9"/>
+ <g id="cuco-rosa"></g>
+ <g id="cuco-agulla" style="display:none"><path d="M150 55 L171 158 L150 148 L129 158Z" fill="#ab311c"/><path d="M150 241 L171 158 L150 148 L129 158Z" fill="#193c32"/><circle cx="150" cy="150" r="8" fill="#ffdd97"/></g>
+ </svg>
+ <p id="cuco-distancia"></p><small id="cuco-br"></small>
+ <button id="cuco-gps">Activar GPS i brúixola</button>
+ <button id="cuco-ja" class="aux">Ja hi soc</button>
+ </div>
+ <div id="cuco-arribat" hidden>
+ <p id="cuco-origen"></p><p><b>2 · Mirar</b> · Atura’t i posa el mòbil dret. El visor només s’activa quan ho demanes.</p>
+ <button id="cuco-obrir">Activar càmera</button>
+ <button class="aux" id="cuco-sense">Continuar sense càmera</button>
+ </div>
+ <div id="cuco-mirar" hidden>
+<div id="cuco-visor">
+  <img hidden id="cuco-foto" draggable="false" alt="">
   <video id="cuco-video" playsinline muted autoplay></video>
   <span id="cuco-rumb">—</span><span id="cuco-gir" hidden></span>
   <div id="cuco-centre"></div>
-  <button id="cuco-sarro" hidden disabled aria-label="Obrir el sarró de la Roser">
-    <svg viewBox="0 0 100 100" aria-hidden="true" fill="#b37337" stroke="#432a17" stroke-width="3" stroke-linejoin="round">
+  <button id="cuco-sarro" type="button" disabled hidden></button>
+  <span id="cuco-fletxa" hidden></span>
+</div>
+
+ <p id="cuco-estat" role="status"></p>
+ <div id="cuco-fet" hidden></div>
+ <label id="cuco-trans" hidden>Perfil<input id="cuco-opacitat" type="range" min="15" max="100" value="85"></label>
+ <div id="cuco-modes"><button class="aux" data-mode="FULL">Càmera</button><button class="aux" data-mode="BOIRA">Boira</button><button class="aux" data-mode="MANUAL">Manual</button></div>
+ <small id="cuco-avís"></small><small id="cuco-dades"></small>
+ <button id="cuco-repetir" hidden>Repetir l’escena</button>
+ </div>
+ <button id="cuco-stop" class="aux">Tornar a les escenes</button>
+</section>
+<details id="cuco-detall">
+ <summary>Diagnòstic de la prova</summary>
+ <pre id="cuco-informe"></pre>
+ <button class="aux" id="cuco-copiar">Copiar diagnòstic</button>
+</details>
+</main>
+<template id="cuco-bossa"><svg viewBox="0 0 100 100" aria-hidden="true" fill="#b37337" stroke="#432a17" stroke-width="3" stroke-linejoin="round">
       <path d="M22 48 Q18 -23 77 25 L82 45" fill="none" stroke-width="8"/>
       <rect x="10" y="34" width="80" height="55" rx="10"/>
       <path d="M10 40 Q10 31 18 31 H82 Q90 31 90 40 V57 Q50 76 10 57Z" fill="#dfa75b"/>
       <path d="M16 40 V54 Q50 69 84 54 V40" fill="none" stroke="#ffe0a6" stroke-dasharray="4 3" stroke-width="2"/>
       <rect x="43" y="47" width="14" height="31" rx="4" fill="#80451e"/>
       <rect x="41" y="56" width="18" height="12" rx="2" fill="#ffdd83"/>
-    </svg>
-  </button>
-  <span id="cuco-fletxa" hidden></span>
-</div>
-<p id="cuco-estat" role="status"></p>
-<small id="cuco-dades"></small>
-<div id="cuco-controls" hidden>
-  <button id="cuco-fixar" disabled>Fixar el sarró</button>
-  <button id="cuco-stop" class="aux">Aturar</button>
-</div>
-<details id="cuco-detall">
-  <summary>Diagnòstic de la prova</summary>
-  <pre id="cuco-informe"></pre>
-  <button class="aux" id="cuco-copiar">Copiar diagnòstic</button>
-</details>
-</main>
+    </svg></template>
+<template id="cuco-perfil"><svg viewBox="0 0 500 95" aria-hidden="true"><path d="M0 72L46 55 96 65 164 22 205 35 257 18 287 38 335 24 375 57 420 43 500 75" stroke="#fff1b8" fill="none" stroke-width="5" stroke-linejoin="round"/></svg></template>
 <script>
 (() => {
-  // Camp horitzontal estimat del vídeo. L'òptica real varia segons el mòbil.
-  const config = { campVisual:45, tolerancia:10, espera:600, girMinim:60, verticalMinim:15 };
-  const rad=Math.PI/180;
+  // CONFIGURACIÓ · Dades del recorregut. Omple cada escena després de la visita de camp.
+  // lat i lon indiquen des d'on es mira. Azimut respecte al nord i pitch sobre l'horitzó.
+  const CUCO_CONFIG = {
+    hfov:45, declinacio:0, espera:600, esperaPerfil:1500,
+    fotoProva:"../assets/Campirme.jpg",
+    escenes:{
+      sarro:{ parada:1, nom:"El sarró de la Roser", mostra:"bossa",
+        lat:"REPLACE_ME", lon:"REPLACE_ME", radi:25, azimut:"REPLACE_ME", pitch:0, tolAzimut:10, tolPitch:15,
+        imatge:"REPLACE_ME", fotoBoira:"REPLACE_ME" },
+      trinxera:{ parada:2, nom:"La trinxera", mostra:"👥",
+        lat:"REPLACE_ME", lon:"REPLACE_ME", radi:25, azimut:"REPLACE_ME", pitch:0, tolAzimut:10, tolPitch:15,
+        imatge:"REPLACE_ME", fotoBoira:"REPLACE_ME" },
+      barraca_escrivent:{ parada:2, nom:"Cabana de l’escrivent", mostra:"✍️",
+        lat:"REPLACE_ME", lon:"REPLACE_ME", radi:25, azimut:"REPLACE_ME", pitch:0, tolAzimut:10, tolPitch:15,
+        imatge:"REPLACE_ME", fotoBoira:"REPLACE_ME" },
+      barraca_comunicacions:{ parada:2, nom:"Cabana de comunicacions", mostra:"📻",
+        lat:"REPLACE_ME", lon:"REPLACE_ME", radi:25, azimut:"REPLACE_ME", pitch:0, tolAzimut:10, tolPitch:15,
+        imatge:"REPLACE_ME", fotoBoira:"REPLACE_ME" },
+      visor_estaon:{ parada:3, nom:"Perfil de Cardós · Estaon", mostra:"perfil",
+        lat:"REPLACE_ME", lon:"REPLACE_ME", radi:25, azimut:"REPLACE_ME", pitch:0, tolAzimut:6, tolPitch:8,
+        imatge:"REPLACE_ME", fotoBoira:"REPLACE_ME" },
+      visor_espot:{ parada:3, nom:"Perfil d’Àneu · Espot", mostra:"perfil",
+        lat:"REPLACE_ME", lon:"REPLACE_ME", radi:25, azimut:"REPLACE_ME", pitch:0, tolAzimut:6, tolPitch:8,
+        imatge:"REPLACE_ME", fotoBoira:"REPLACE_ME" }
+    }
+  };
+  const config=CUCO_CONFIG, rad=Math.PI/180;
   const el = nom => document.getElementById("cuco-" + nom);
   const video = el("video"), sarro = el("sarro"), fletxa = el("fletxa");
   const estat = text => { if (el("estat").textContent !== text) el("estat").textContent = text; };
   const normalitza = a => (a % 360 + 360) % 360;
   const diferencia = (a,b) => normalitza(a-b+180)-180;
   const graus = a => a == null ? "—" : Math.round(a*10)/10 + "°";
-  let sessio=0, activa=false, timer, camera="", sensor="", font="", ultima=0;
-  let rumb=null, inclinacio=null, objectiu=null, girMax=0, iniciFocus=null, retorn=null;
-  let x=0, y=0, anterior=null, final=false, salt=0;
-  let elevacio=null, retornY=null, pujada=0, baixada=0, balanceig=0;
 
+  // La prova és independent del codi d'equip. Mai no desa coordenades ni imatges.
+  const clau="cuco-prova-2d";
+  let resultats={};
+  try { resultats=JSON.parse(localStorage.getItem(clau)) || {}; } catch {}
+  let escena, idEscena, demo, perfil, clauEscena, mode="", pas="", sessio=0;
+  let rumb=null, inclinacio=null, objectiu=null, elevacio=null, balanceig=0;
+  let x=0,y=0,anterior=null,salt=0,ultima=0,sensor="",camera="",font="";
+  let gps=null, timer, desti=null, iniciFocus=null, final=false, arrossegant=null;
+  let origen="", motiu="", errorFoto="", errorObjecte="", desviacio="", precisio=null;
+  let desat=true;
+  function desar(canvis) {
+    resultats[clauEscena]={...resultats[clauEscena],...canvis};
+    try { localStorage.setItem(clau,JSON.stringify(resultats)); } catch { desat=false; }
+  }
+  function menu(){
+    el("ruta").replaceChildren();
+    let grup=0;
+    for(const [id,p] of Object.entries(config.escenes)){
+      if (grup!==p.parada) {
+        grup=p.parada;
+        const titol=document.createElement("h2");
+        titol.textContent="0"+grup+" · "+["","Inici","Campament","Fortí del Cuco"][grup];
+        el("ruta").append(titol);
+      }
+      const boto=document.createElement("button");
+      const fet=resultats[(el("demo").checked?"demo:":"camp:")+id];
+      boto.innerHTML="<b>"+(fet?.fet?"✓":"◎")+"</b><span>"+p.nom+"</span><em>"+(fet?.mode||"Obrir ›")+"</em>";
+      boto.onclick=()=>triar(id);
+      el("ruta").append(boto);
+    }
+  }
+  el("demo").onchange=menu;
+  el("netejar").onclick=()=>{resultats={};try{localStorage.removeItem(clau);}catch{} menu();};
+  function pantalla(nom) {
+    pas=nom;
+    el("inici").hidden=nom!=="inici";
+    el("prova").hidden=nom==="inici";
+    for(const part of ["guia","arribat","mirar"]) el(part).hidden=nom!==part;
+    window.scrollTo(0,0);
+  }
+  function triar(id) {
+    idEscena=id; escena=config.escenes[id];
+    perfil=escena.mostra==="perfil"; demo=el("demo").checked;
+    clauEscena=(demo?"demo:":"camp:")+id;
+    const falta=Object.values(escena).includes("REPLACE_ME") ||
+      ![escena.lat,escena.lon,escena.radi,escena.azimut,escena.pitch,escena.tolAzimut,escena.tolPitch].every(Number.isFinite) ||
+      Math.abs(escena.lat)>90 || Math.abs(escena.lon)>180 || escena.radi<=0 ||
+      escena.azimut<0 || escena.azimut>=360 || Math.abs(escena.pitch)>80 ||
+      !escena.imatge || !escena.fotoBoira;
+    el("nom").textContent=escena.nom;
+    el("tipus").textContent=demo?"Demostració · La primera lectura GPS serà el punt d’arribada. També pots prémer «Ja hi soc».":
+      falta?"Falta configurar aquesta escena. Revisa les dades i les imatges a CUCO_CONFIG.":"Recorregut · Radi de "+escena.radi+" m";
+    origen=mode=motiu=camera=sensor=desviacio=errorFoto=errorObjecte="";
+    precisio=desti=objectiu=elevacio=null;
+    el("distancia").textContent=el("br").textContent="";
+    el("agulla").style.display="none";
+    el("rosa").style.transform="";
+    el("detall").open=false;
+    el("guia").hidden=true;
+    pantalla(!demo&&falta?"pendent":"guia");
+    el("copiar").textContent="Copiar diagnòstic";
+    informe();
+  }
+
+  // Distància i direcció de Petjades. L'esfera SVG prové de Campirme.
+function calcularBearingBruixola(lat1, lon1, lat2, lon2) {
+    const toRad = function(v) { return v * Math.PI / 180; };
+    const toDeg = function(v) { return v * 180 / Math.PI; };
+    const dLon = toRad(lon2 - lon1);
+    const y =
+        Math.sin(dLon) * Math.cos(toRad(lat2));
+    const x =
+        Math.cos(toRad(lat1)) * Math.sin(toRad(lat2)) -
+        Math.sin(toRad(lat1)) * Math.cos(toRad(lat2)) *
+        Math.cos(dLon);
+    const bearing =
+        toDeg(Math.atan2(y, x));
+    return (bearing + 360) % 360;
+}
+function distanciaMetresBruixola(lat1, lon1, lat2, lon2) {
+    const R = 6371000;
+    const toRad = function(v) { return v * Math.PI / 180; };
+    const dLat = toRad(lat2 - lat1);
+    const dLon = toRad(lon2 - lon1);
+    const a =
+        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+        Math.sin(dLon / 2) * Math.sin(dLon / 2);
+    return 2 * R * Math.asin(Math.sqrt(a));
+}
+
+const CAMPIRME_NS_SVG = "http://www.w3.org/2000/svg";
+function campirmeElSvg(nom, atributs, text) {
+    const el = document.createElementNS(CAMPIRME_NS_SVG, nom);
+    Object.keys(atributs).forEach(function(k) {
+        el.setAttribute(k, atributs[k]);
+    });
+    if (text !== undefined) {
+        el.textContent = text;
+    }
+    return el;
+}
+function dibuixarEsferaCampirme() {
+    const g = document.getElementById("cuco-rosa");
+    if (!g || g.childNodes.length > 0) {
+        return;
+    }
+    const cx = 150, cy = 150;
+    const rad = Math.PI / 180;
+    for (let deg = 0; deg < 360; deg += 5) {
+        const gran = deg % 30 === 0;
+        const mitja = deg % 10 === 0;
+        const r1 = 137;
+        const r2 = gran ? 124 : (mitja ? 130 : 133);
+        const s = Math.sin(deg * rad);
+        const c = Math.cos(deg * rad);
+        g.appendChild(campirmeElSvg("line", {
+            x1: cx + r1 * s, y1: cy - r1 * c,
+            x2: cx + r2 * s, y2: cy - r2 * c,
+            stroke: deg === 0 ? "#8d1712" : "#4a3210",
+            "stroke-width": gran ? 2.6 : (mitja ? 1.6 : 1),
+            "stroke-linecap": "round"
+        }));
+    }
+    const cardinals = { 0: "N", 90: "E", 180: "S", 270: "O" };
+    for (let deg = 0; deg < 360; deg += 30) {
+        const cardinal = cardinals[deg];
+        const r = cardinal ? 111 : 113;
+        const x = cx + r * Math.sin(deg * rad);
+        const y = cy - r * Math.cos(deg * rad);
+        // El text gira amb l'esfera: cap de lletra sempre cap a fora
+        const t = campirmeElSvg("text", {
+            x: x,
+            y: y,
+            transform: "rotate(" + deg + " " + x + " " + y + ")",
+            "text-anchor": "middle",
+            "dominant-baseline": "central",
+            "font-size": cardinal ? 24 : 11,
+            "font-weight": cardinal ? 900 : 700,
+            fill: deg === 0 ? "#8d1712" : (cardinal ? "#2b1d08" : "#6b4a17")
+        }, cardinal || String(deg));
+        g.appendChild(t);
+    }
+}
+
+  dibuixarEsferaCampirme();
+  function agulla(){
+    el("rosa").style.transform="rotate("+(-rumb||0)+"deg)";
+    const mostrar=desti!==null && rumb!==null;
+    el("agulla").style.display=mostrar?"block":"none";
+    if(mostrar) el("agulla").style.transform="rotate("+diferencia(desti,rumb)+"deg)";
+    el("br").textContent=rumb===null?sensor:"Rumb "+graus(rumb)+" · "+sensor;
+  }
+  el("gps").onclick=()=>{
+    parar();
+    const id=sessio;
+    sensor="Esperant la brúixola…";
+    sensors(id);
+    el("distancia").textContent="Buscant el senyal GPS…";
+    el("gps").textContent="Reintentar GPS";
+    timer=setInterval(()=>{if(ultima && Date.now()-ultima>3000){rumb=null;sensor="Sense rumb. Consulta la distància.";} agulla();},200);
+    function senseGPS(){
+      if(id===sessio) el("distancia").textContent="GPS no disponible. Reintenta-ho o prem «Ja hi soc».";
+    }
+    if(!navigator.geolocation) return senseGPS();
+    gps=navigator.geolocation.watchPosition(pos=>{
+      if(id!==sessio) return;
+      const {latitude:lat,longitude:lon,accuracy}=pos.coords;
+      precisio=Math.round(accuracy);
+      const metres=demo?0:distanciaMetresBruixola(lat,lon,escena.lat,escena.lon);
+      desti=demo?null:calcularBearingBruixola(lat,lon,escena.lat,escena.lon);
+      if(metres<=escena.radi) return arribar(demo?"GPS de demostració":"GPS");
+      el("distancia").textContent=Math.round(metres)+" m · Destí "+graus(desti)+" · Precisió ±"+precisio+" m";
+      agulla();
+    },senseGPS,{enableHighAccuracy:true,maximumAge:0,timeout:12000});
+  };
+  function arribar(com){
+    parar(); origen=com;
+    el("origen").textContent="Arribada confirmada · "+origen+(com.startsWith("GPS")?" · ±"+precisio+" m":"");
+    desar({arribada:com});
+    pantalla("arribat"); informe();
+  }
+  el("ja").onclick=()=>arribar("Manual");
   // Mateixa projecció de la càmera posterior que a Campirme amb el mòbil dret.
   function orientar(e) {
     const ios = Number.isFinite(e.webkitCompassHeading) && e.webkitCompassHeading >= 0;
@@ -97,6 +353,12 @@ details{margin-top:16px;border-top:1px solid #bac5b9}
     const altura = Math.asin(-Math.cos(b)*Math.cos(g))/rad;
     ultima=Date.now();
     font=ios ? "webkitCompassHeading" : "Euler absolut";
+    if(pas==="guia"){
+      // En pla ens orientem amb la part superior del telèfon.
+      if(Math.abs(Math.cos(b)*Math.cos(g))<0.7){rumb=null;sensor="Mantén el mòbil pla.";return;}
+      rumb=normalitza((ios?e.webkitCompassHeading:-e.alpha)+config.declinacio);
+      sensor=font; return;
+    }
     // Prop de la vertical absoluta el rumb és indeterminat. Conservem el punt fixat.
     if (Math.abs(altura)>80 || e.beta<=0 || innerWidth>innerHeight) {
       sensor="Torna a posar el mòbil dret i acosta’l a l’horitzó.";
@@ -117,7 +379,7 @@ details{margin-top:16px;border-top:1px solid #bac5b9}
     balanceig = Math.atan2(-Math.cos(b)*Math.sin(g),Math.sin(b));
     x=(1-pes)*x+pes*Math.cos(angle*rad);
     y=(1-pes)*y+pes*Math.sin(angle*rad);
-    rumb=normalitza(Math.atan2(y,x)/rad);
+    rumb=normalitza(Math.atan2(y,x)/rad+config.declinacio);
     sensor=font;
   }
 
@@ -128,10 +390,10 @@ details{margin-top:16px;border-top:1px solid #bac5b9}
     const horitzontal=Math.cos(v)*Math.sin(angle);
     const vertical=Math.cos(h)*Math.sin(v)-Math.sin(h)*Math.cos(v)*Math.cos(angle);
     const davant=Math.sin(h)*Math.sin(v)+Math.cos(h)*Math.cos(v)*Math.cos(angle);
-    const ample=video.clientWidth, alt=video.clientHeight;
+    const ample=el("visor").clientWidth, alt=el("visor").clientHeight;
     // object-fit: cover pot retallar el vídeo pels costats o per dalt i baix.
-    const ampleReal=Math.max(ample,alt*video.videoWidth/video.videoHeight);
-    const focal=ampleReal/(2*Math.tan(config.campVisual*rad/2));
+    const ampleReal=mode==="FULL"?Math.max(ample,alt*video.videoWidth/video.videoHeight):ample;
+    const focal=ampleReal/(2*Math.tan(config.hfov*rad/2));
     const c=Math.cos(balanceig), s=Math.sin(balanceig);
     const px=davant>0 ? focal*(horitzontal*c+vertical*s)/davant : dx;
     const py=davant>0 ? focal*(horitzontal*s-vertical*c)/davant : inclinacio-elevacio;
@@ -150,100 +412,94 @@ details{margin-top:16px;border-top:1px solid #bac5b9}
     }
     return visible;
   }
-  function informe() {
-    el("informe").textContent=[
-      "Cardós 360 · Cuco 2C", navigator.userAgent,
-      (window.top===window.self?"Pàgina directa":"Iframe")+" · "+(isSecureContext?"Context segur":"Context no segur"),
-      "Càmera · "+camera, "Orientació · "+sensor,
+
+  function informe(){
+    el("informe").textContent=["Cardós 360 · Cuco 2D",navigator.userAgent,
+      escena?.nom, demo?"Demostració":"Camp", "Arribada "+origen, "Mode "+mode,
+      camera, sensor, motiu, errorFoto, errorObjecte,
       "Rumb "+graus(rumb)+" · Inclinació "+graus(inclinacio),
-      "Sarró · Rumb "+graus(objectiu)+" · Elevació "+graus(elevacio),
-      "Gir màxim "+graus(girMax)+" · Amunt "+graus(pujada)+" · Avall "+graus(baixada),
-      "Desviació en tocar-lo · X "+graus(retorn)+" · Y "+graus(retornY),el("estat").textContent
-    ].join("\n");
+      "Objectiu "+graus(objectiu)+" · Elevació "+graus(elevacio),
+      desviacio,desat?"":"Desat només en memòria"].filter(Boolean).join("\n");
   }
-  function pintar() {
+  function completar(){
+    if(final) return;
+    final=true;
+    desviacio="Desviació X "+graus(diferencia(rumb,objectiu))+" · Y "+graus(inclinacio-elevacio);
+    desar({fet:true,mode});
+    if (perfil) sarro.append(document.createElement("strong"));
+    el("fet").hidden=false;
+    el("fet").textContent="✓ "+escena.nom+" · "+mode+" · "+desviacio;
+    el("repetir").hidden=false;
+    estat(perfil?"Perfil centrat.":"Objecte recuperat.");
+    sarro.disabled=true; informe();
+    // Deixem veure el cercle un moment abans de tancar la càmera.
+    el("modes").hidden=el("trans").hidden=true;
+    const id=sessio;
+    setTimeout(()=>{
+      if(sessio===id){parar();el("visor").hidden=true;}
+    },perfil?1800:350);
+  }
+  function pintar(){
     const ara=Date.now();
-    if (ultima && ara-ultima>=3000) {
-      sensor="Sense rumb absolut durant 3 s. Revisa els permisos dels sensors.";
-      rumb=null;
+    if(final) return;
+    if(mode!=="MANUAL" && ultima && ara-ultima>=3000){
+      return visor("MANUAL","Sense dades d’orientació durant 3 s.");
     }
-    const llest=rumb!==null && video.readyState>=2 && !video.paused;
+    el("avís").textContent=[motiu,errorFoto,errorObjecte,mode==="FULL"?"":"Arrossega el fons amb un dit.",demo&&mode!=="FULL"?"Foto de mostra de Campirme.":""].filter(Boolean).join(" ");
+    el("dades").textContent=[camera,sensor,rumb===null?"":"Inclinació "+graus(inclinacio)].filter(Boolean).join(" · ");
     el("rumb").textContent=graus(rumb);
-    el("dades").textContent=camera+" · "+sensor+(llest?" · Inclinació "+graus(inclinacio):"");
-    el("fixar").disabled=!llest || ara-salt<1200;
-    if (!llest || ara-salt<1200) {
-      sarro.hidden=fletxa.hidden=el("gir").hidden=true;
+    el("gir").hidden=true;
+    if(el("detall").open) informe();
+    const espera=perfil?config.esperaPerfil:config.espera;
+    if (rumb===null || ara-salt<1200 || errorObjecte || (mode==="FULL" && (video.readyState<2 || video.paused))){
+      sarro.hidden=fletxa.hidden=true;
       iniciFocus=null;
-      estat(ara-salt<1200 ? "Salt de rumb. Si es repeteix, dibuixa un 8 amb el mòbil." :
-        rumb===null ? sensor : "Esperant la imatge de la càmera…");
-    } else if (objectiu===null) {
-      sarro.hidden=fletxa.hidden=el("gir").hidden=true;
-      estat("Centra la referència al cercle i fixa el sarró.");
-    } else {
-      const dx=diferencia(objectiu,rumb), dy=inclinacio-elevacio;
-      if (!final) {
-        girMax=Math.max(girMax,Math.abs(dx));
-        pujada=Math.max(pujada,dy);
-        baixada=Math.max(baixada,-dy);
-      }
-      el("gir").hidden=false;
-      el("gir").textContent="Y "+graus(dy);
-      const visible=projectar(dx);
-      const mogut=Math.max(pujada,baixada)>=config.verticalMinim || girMax>=config.girMinim;
-      if (!visible || Math.abs(dx)>config.tolerancia || Math.abs(dy)>config.tolerancia || !mogut) iniciFocus=null;
-      else if (iniciFocus===null) iniciFocus=ara;
-      sarro.disabled=final || iniciFocus===null || ara-iniciFocus<config.espera;
-      if (final) estat("Sarró recuperat! X "+graus(retorn)+" · Y "+graus(retornY));
-      else if (!mogut) estat("Inclina el mòbil almenys 15° amunt o avall.");
-      else if (iniciFocus===null) estat(visible?"Torna a centrar el sarró.":"Segueix la fletxa per retrobar el sarró.");
-      else estat(sarro.disabled?"Mantén el mòbil quiet…":"Toca el sarró per obrir-lo.");
+      estat(errorObjecte || (ara-salt<1200?"Si el rumb salta, dibuixa un 8 amb el mòbil.":rumb===null?sensor:"Esperant la càmera…"));
+      return;
     }
-    if (el("detall").open) informe();
+    // A casa deixem la mostra a la dreta del primer enquadrament.
+    if(objectiu===null){objectiu=normalitza(rumb+32);elevacio=inclinacio;}
+    const dx=diferencia(objectiu,rumb), dy=inclinacio-elevacio;
+    if(mode!=="FULL"){
+      const limitar=n=>Math.min(1,Math.max(-1,n));
+      el("foto").style.transform="translate("+limitar(dx/45)*16+"%,"+limitar(dy/45)*14+"%)";
+    }
+    const visible=projectar(dx);
+    const centrat=visible && Math.abs(dx)<=escena.tolAzimut && Math.abs(dy)<=escena.tolPitch;
+    if(!centrat) iniciFocus=null;
+    else if(iniciFocus===null) iniciFocus=ara;
+    const enfocat=centrat && ara-iniciFocus>=espera;
+    sarro.disabled=!enfocat;
+    if(enfocat && perfil) return completar();
+    estat(!visible?"Segueix la fletxa.":!centrat?"Centra "+(perfil?"el perfil.":"l’objecte."):!enfocat?"Mantén l’enquadrament…":"Toca l’objecte per descobrir-lo.");
   }
-  el("fixar").onclick=()=>{
-    if (rumb===null) return;
-    objectiu=rumb; elevacio=inclinacio;
-    girMax=pujada=baixada=0; iniciFocus=retorn=retornY=null; final=false;
-    el("fixar").textContent="Tornar a fixar";
-    pintar();
-  };
-  sarro.onclick=()=>{
-    pintar();
-    if (sarro.disabled || sarro.hidden) return;
-    retorn=diferencia(rumb,objectiu); retornY=inclinacio-elevacio; final=true;
-    pintar(); informe();
-  };
-  function aturar() {
-    if (!activa) return;
-    informe(); activa=false; sessio++;
-    clearInterval(timer);
+  sarro.onclick=()=>{if(!final){pintar();if(!sarro.disabled&&!sarro.hidden) completar();}};
+  function parar(){
+    sessio++; clearInterval(timer);
+    if(gps!==null){navigator.geolocation.clearWatch(gps);gps=null;}
     window.removeEventListener("deviceorientationabsolute",orientar);
     window.removeEventListener("deviceorientation",orientar);
-    if (video.srcObject) video.srcObject.getTracks().forEach(p=>p.stop());
-    video.srcObject=null;
-    el("visor").hidden=el("controls").hidden=true;
-    el("intro").hidden=false;
-    el("inici").textContent="Repetir la prova";
-    el("dades").textContent="";
-    estat("Prova aturada. Pots copiar el diagnòstic.");
+    if(video.srcObject)video.srcObject.getTracks().forEach(p=>p.stop());
+    video.srcObject=null; arrossegant=null; ultima=salt=0;
+    rumb=inclinacio=anterior=iniciFocus=null; balanceig=0;
   }
-  function fallada(missatge) {
-    camera=missatge; estat(missatge); aturar();
-    estat(missatge); el("detall").open=true;
-  }
+  let permisConcedit=false;
   async function sensors(id) {
     try {
       if (!window.DeviceOrientationEvent) throw Error("Orientació no disponible.");
-      if (typeof DeviceOrientationEvent.requestPermission==="function") {
+      if (!permisConcedit && typeof DeviceOrientationEvent.requestPermission==="function") {
         const permis=await DeviceOrientationEvent.requestPermission();
         if (permis!=="granted") throw Error("Permís d’orientació denegat.");
+        permisConcedit=true;
       }
       if (sessio!==id) return;
       ultima=Date.now();
       window.addEventListener("deviceorientationabsolute",orientar);
       window.addEventListener("deviceorientation",orientar);
     } catch (e) {
-      if (sessio===id) sensor=e.message;
+      if(sessio!==id) return;
+      sensor=e.message;
+      if(pas==="mirar") visor("MANUAL",[motiu,e.message].filter(Boolean).join(" "));
     }
   }
   async function obrir(id) {
@@ -254,7 +510,7 @@ details{margin-top:16px;border-top:1px solid #bac5b9}
       if (sessio!==id) {flux.getTracks().forEach(p=>p.stop()); return;}
       video.srcObject=flux;
       const pista=flux.getVideoTracks()[0];
-      pista.onended=()=>{if (sessio===id) fallada("Càmera interrompuda.");};
+      pista.onended=()=>{if (sessio===id) visor("BOIRA","Càmera interrompuda.");};
       const costat=pista.getSettings?.().facingMode;
       if (costat==="user") throw Error("S’ha activat la càmera frontal.");
       video.muted=true;
@@ -267,30 +523,95 @@ details{margin-top:16px;border-top:1px solid #bac5b9}
         OverconstrainedError:"No s’ha pogut seleccionar la càmera posterior.",
         NotFoundError:"No s’ha trobat cap càmera posterior."
       };
-      if(sessio===id) fallada(e.name+" · "+(motius[e.name]||e.message));
+      if(sessio===id) visor("BOIRA",e.name+" · "+(motius[e.name]||e.message));
     }
   }
-  el("inici").onclick=()=>{
-    if(activa) return;
-    activa=true; sessio++;
-    rumb=inclinacio=objectiu=retorn=iniciFocus=anterior=null;
-    elevacio=retornY=null;
-    girMax=pujada=baixada=salt=ultima=0; final=false;
-    camera="Esperant la càmera"; sensor="Esperant l’orientació…";
-    el("detall").open=false;
+
+  function prepararObjecte(id){
+    errorObjecte="";
+    sarro.replaceChildren();
+    sarro.classList.toggle("perfil",perfil);
+    sarro.setAttribute("aria-label",escena.nom);
+    sarro.style.opacity=perfil?el("opacitat").value/100:1;
+    if(!demo){
+      const img=new Image();
+      img.onerror=()=>{if(id===sessio)errorObjecte="No s’ha pogut obrir la imatge de l’escena.";};
+      img.src=escena.imatge;
+      sarro.append(img);
+    }else if(["bossa","perfil"].includes(escena.mostra)){
+      sarro.append(el(escena.mostra).content.cloneNode(true));
+    }else sarro.textContent=escena.mostra;
+  }
+  function visor(nou,avis="",tacte=false){
+    const previ=rumb, altura=inclinacio;
+    parar(); pantalla("mirar");
+    const id=sessio;
+    final=false; mode=nou; motiu=avis; camera=errorFoto="";
+    desar({mode});
+    el("visor").hidden=el("modes").hidden=false;
     el("copiar").textContent="Copiar diagnòstic";
-    el("intro").hidden=true;
-    el("visor").hidden=el("controls").hidden=false;
-    el("fixar").textContent="Fixar el sarró";
-    pintar(); timer=setInterval(pintar,25);
-    // Demanem tots dos permisos des del toc inicial, també a Safari.
-    sensors(sessio); obrir(sessio);
+    el("fet").hidden=el("repetir").hidden=sarro.hidden=fletxa.hidden=sarro.disabled=true;
+    el("trans").hidden=!perfil;
+    document.querySelectorAll("[data-mode]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.mode===mode));
+    prepararObjecte(id);
+    video.hidden=mode!=="FULL";
+    const foto=el("foto");
+    foto.hidden=!video.hidden;
+    if(video.hidden){
+      foto.onerror=()=>{if(id===sessio){foto.hidden=true;errorFoto="Foto no disponible. Fons de prova.";}};
+      foto.src=demo?config.fotoProva:escena.fotoBoira;
+    }
+    if(mode==="MANUAL"){
+      sensor="Manual";
+      if(objectiu===null){objectiu=32;elevacio=0;}
+      rumb=tacte&&previ!==null?previ:normalitza(objectiu-32);
+      inclinacio=tacte&&altura!==null?altura:elevacio;
+    }else{
+      sensor="Esperant l’orientació…";
+      if(mode==="FULL")camera="Esperant la càmera";
+    }
+    timer=setInterval(pintar,25);
+    pintar();
+    if(mode!=="MANUAL")sensors(id);
+    if(id===sessio && nou==="FULL")obrir(id);
+  }
+  function començar(m){
+    desviacio="";
+    objectiu=demo?null:escena.azimut; elevacio=demo?null:escena.pitch;
+    visor(m);
+  }
+  el("obrir").onclick=()=>començar("FULL");
+  el("sense").onclick=()=>començar("MANUAL");
+  el("repetir").onclick=()=>començar(mode);
+  el("opacitat").oninput=()=>sarro.style.opacity=el("opacitat").value/100;
+  document.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>visor(b.dataset.mode));
+  // En arrossegar el paisatge, el visor passa a control manual.
+  const marc=el("visor");
+  marc.onpointerdown=e=>{
+    if(final || mode==="FULL" || !e.isPrimary || (sarro.contains(e.target)&&!sarro.disabled)) return;
+    if(mode==="BOIRA") visor("MANUAL",motiu,true);
+    marc.setPointerCapture(e.pointerId);
+    arrossegant={x:e.clientX,y:e.clientY,h:rumb,v:inclinacio};
   };
-  el("stop").onclick=aturar;
-  window.addEventListener("pagehide",aturar);
-  document.addEventListener("visibilitychange",()=>{if(document.hidden) aturar();});
+  marc.onpointermove=e=>{
+    if(!arrossegant||!e.isPrimary)return;
+    const p=arrossegant;
+    rumb=normalitza(p.h-(e.clientX-p.x)*config.hfov/marc.clientWidth);
+    inclinacio=Math.min(80,Math.max(-80,p.v+(e.clientY-p.y)*config.hfov/marc.clientWidth));
+    pintar();
+  };
+  marc.onlostpointercapture=marc.onpointercancel=marc.onpointerup=()=>{arrossegant=null;};
+  el("stop").onclick=()=>{parar();pantalla("inici");menu();};
+  function pausa(){
+    if(pas==="mirar" && final){parar();el("visor").hidden=true;}
+    else if(pas==="mirar") arribar(origen);
+    else if(pas==="guia") {parar();el("distancia").textContent="Guia en pausa. Reactiva el GPS.";}
+  }
+  window.addEventListener("pagehide",pausa);
+  document.addEventListener("visibilitychange",()=>{if(document.hidden)pausa();});
+  menu();
   el("copiar").onclick=async()=>{
-    if(activa) informe();
+    if(pas==="mirar"&&!final) informe();
     try {
       await navigator.clipboard.writeText(el("informe").textContent);
       el("copiar").textContent="Diagnòstic copiat";
