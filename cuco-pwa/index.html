@@ -115,7 +115,232 @@ input[type=range]{width:100%;min-height:44px;accent-color:#1f563d}
  <pre id="cuco-informe"></pre>
  <button class="aux" id="cuco-copiar">Copiar diagnòstic</button>
 </details>
-</main>
+<section hidden id="cuco-resguard"></section>
+<div hidden id="cuco-fase"><style>
+  /* L'estil de la portada només s'aplica al Cuco. */
+  #joc.cuco-actiu .equip-card { overflow-wrap: anywhere; }
+  @media (max-width: 700px) {
+    #joc.cuco-actiu .header {
+      --text-xl: clamp(18px, 5vw, 32px);
+      --text-timer: clamp(18px, 5.3vw, 34px);
+      --text-s: clamp(16px, 4vw, 24px);
+      line-height: 1.25;
+      padding: 12px;
+    }
+    #joc.cuco-actiu .header-top { gap: 8px; }
+    #joc.cuco-actiu .activitat-icona { font-size: 24px; width: 30px; height: 32px; }
+    #joc.cuco-actiu .equip-card { margin-top: 10px; padding: 8px; }
+  }
+  #cuco-joc { color: #20362e; line-height: 1.4; }
+  #cuco-joc [hidden] { display: none; }
+  #cuco-joc .cuco-meta {
+    display: flex; flex-wrap: wrap; justify-content: space-between;
+    gap: 8px; align-items: center; font-size: clamp(16px, 3vw, 28px); font-weight: 700;
+  }
+  #cuco-joc .cuco-punts {
+    border-radius: 12px; background: #e5f1e7; padding: 6px 12px;
+  }
+  #cuco-joc h1, #cuco-joc h2 { font-size: clamp(28px, 5vw, 50px); margin: 14px 0; }
+  #cuco-joc p, #cuco-joc li, #cuco-joc button {
+    font-size: clamp(18px, 3.5vw, 34px); line-height: 1.45;
+  }
+  #cuco-joc ol { list-style: none; margin-bottom: 20px; }
+  #cuco-joc li { padding: 12px 4px; border-top: 1px solid #cedbd4; }
+  #cuco-joc li[aria-current] { color: #185734; font-weight: 750; }
+  #cuco-joc button { width: 100%; min-height: 48px; padding: 14px; background: #26332d; color: white; }
+  #cuco-joc .cuco-secundari { background: white; color: #20362e; border: 2px solid #26332d; margin-top: 10px; }
+  #cuco-joc button:disabled{opacity:.55}
+  #cuco-joc button{border-radius:12px;margin:6px 0;cursor:pointer}
+  #cuco-joc .full{background:#fcf1d6;color:#42331e;padding:18px;border:1px solid #c9ab73;border-radius:4px;box-shadow:0 3px 0 #dfd1b3;margin:14px 0}
+  #cuco-joc .full p{font-family:Georgia,serif}
+  #cuco-joc .segell{font:bold 12px monospace;letter-spacing:.11em;text-transform:uppercase;color:#844025}
+  #cuco-joc p{margin:12px 0}
+  #cuco-joc input{font-size:20px;max-width:100%;width:100%;box-sizing:border-box;padding:12px;border:1px solid #677c70;background:white;color:#183830;border-radius:8px}
+  #cuco-joc audio{width:100%}
+  #cuco-joc dialog{margin:auto;box-sizing:border-box;background:#fffaf0;color:#173b31;width:min(94vw,670px);max-height:90vh;border:none;border-radius:14px;padding:14px}
+  #cuco-joc dialog::backdrop{background:#10281fe0}
+  #cuco-paper{max-height:60vh;overflow:auto;text-align:left}
+  #cuco-paper.ampliat .full{width:158%;font-size:1.55em}
+  #cuco-paper.ampliat .full p{font-size:1.4em}
+  #cuco-joc #cuco-avis{color:#7c341b;font-weight:bold}
+  #cuco-joc .tinta{font:italic 2em Georgia,serif;text-align:right;transform:rotate(-4deg);color:#28466b}
+  #cuco-joc .pa{display:inline-block;width:25%;max-width:100px;border-radius:70% 40%;margin:2%;text-align:center;line-height:2;font-size:26px;background:#d39446;border:2px solid #9a5c24;color:#ffdea0;transform:rotate(-12deg)}
+</style>
+<section id="cuco-joc" class="card" style="display:none">
+ <div class="cuco-meta"><span>Vall de Cardós · 1938</span><span class="cuco-punts" id="cuco-punts"></span></div>
+ <div id="cuco-trama"></div>
+ <p role="status" id="cuco-avis"></p>
+ <button type="button" class="cuco-secundari" id="cuco-reintent" hidden>Tornar a desar</button>
+ <button type="button" class="cuco-secundari" id="cuco-inventari">Inventari</button>
+ <dialog id="cuco-docs" aria-label="Inventari">
+  <h2>Inventari</h2><div id="cuco-llista"></div><div id="cuco-paper"></div>
+  <button id="cuco-zoom" class="cuco-secundari">Ampliar</button>
+  <button id="cuco-tancar">Tancar i continuar</button>
+ </dialog>
+</section>
+<script>
+function Cuco_iniciar() {
+  document.getElementById("joc").classList.add("cuco-actiu");
+  mostrarElement("contingutMissioMaquis","none");
+  dibuixarHeader();
+  iniciarCronometre();
+  const codi = obtenirCodiTargeta();
+  Cuco_jugar(partida, (accio,valor,ok,ko) => google.script.run
+    .withSuccessHandler(d=>{if(d.correcte) partida=d;ok(d);})
+    .withFailureHandler(ko).apiCucoInici(codi,partida.inici,accio,valor));
+}
+
+function Cuco_jugar(d, enviar, localAR) {
+  const el = n=>document.getElementById("cuco-"+n);
+  const cfg=d.cuco.inici, trama=el("trama"), avis=el("avis");
+  const clau="cuco.inici."+d.inici+"."+d.equip;
+  let ocupat=false, finestra, pendent, veu;
+  const llegir=k=>{try{return localStorage.getItem(clau+k)}catch{return null}};
+  const escriure=(k,x)=>{try{x===null?localStorage.removeItem(clau+k):localStorage.setItem(clau+k,x);return true}catch{return false}};
+  let marca=llegir(".marca");
+  el("joc").style.display="block";
+  const estat=()=>d.cuco.progres;
+  function boto(id,text,fn,sec=false,contenidor=trama) {
+    const b=document.createElement("button");
+    b.type="button";b.id="cuco-"+id;b.textContent=text;b.onclick=fn;
+    if(sec)b.className="cuco-secundari";
+    contenidor.append(b);return b;
+  }
+  function atura(){
+    if(veu){window.speechSynthesis.cancel();veu=null;}
+    el("audio")?.pause();
+  }
+  window.addEventListener("pagehide",atura);
+  function cap(text){
+    atura();trama.innerHTML=text;
+    el("punts").textContent=d.cuco.punts+" / "+d.cuco.maxim+" punts";
+    el("inventari").textContent="Inventari · "+(estat().inventari||[]).length;
+    avis.textContent="";window.scrollTo(0,0);
+  }
+  function desar(accio,valor){
+    if(ocupat)return;
+    ocupat=true;pendent=[accio,valor];
+    const guardat=escriure(".pendent",JSON.stringify(pendent));
+    trama.querySelectorAll("button,input").forEach(b=>b.disabled=true);
+    el("reintent").hidden=true;avis.textContent="Desant…";
+    function error(){
+      ocupat=false;
+      avis.textContent=guardat?"Pendent de sincronitzar. Ho tornarem a provar quan recuperis la connexió.":"No s’ha desat. Mantén oberta aquesta pàgina i torna-ho a provar.";
+      el("reintent").hidden=false;
+    }
+    try{enviar(accio,valor,r=>{
+      if(!r?.correcte){error();avis.textContent=r?.missatge||"Revisa la partida.";return;}
+      ocupat=false;pendent=null;escriure(".pendent",null);
+      d=r;mostrar();avis.textContent=d.pista||"";
+      if(accio==="sarro"&&estat().sarro&&finestra&&!finestra.closed)finestra.postMessage({desat:marca},new URL(cfg.visor).origin);
+    },error)}catch{error()}
+  }
+  function reintent(){if(pendent&&!ocupat)desar(...pendent)}
+  el("reintent").onclick=reintent;
+  window.addEventListener("online",reintent);
+  function documentJoc(id){
+    const doc=cfg.documents[id],paper=el("paper");
+    paper.className="";el("zoom").textContent="Ampliar";
+    paper.innerHTML='<article class="full"><span class="segell">Document de joc · 1938</span><h2></h2><p></p></article>';
+    const full=paper.firstChild;full.querySelector("h2").textContent=doc.nom;
+    full.querySelector("p").textContent=doc.text;
+    if(id==="ordre27")full.insertAdjacentHTML("beforeend",'<div class="tinta">Roser</div><small>Enllaç d’Anàs · Original</small>');
+    else full.insertAdjacentHTML("beforeend",'<svg viewBox="0 0 320 105" width="100%"><polyline fill="none" stroke="#264563" stroke-width="2.4" points="'+doc.linia+'"/></svg><small>Croquis de prova · No serveix per orientar-se.</small>');
+    if(doc.imatge!=="REPLACE_ME"){
+      const img=new Image();img.width=500;img.style.width="100%";img.alt=doc.nom;img.onload=()=>full.replaceChildren(img);img.src=doc.imatge;
+    }
+    paper.scrollTop=paper.scrollLeft=0;
+  }
+  function inventari(id){
+    const ids=(estat().inventari||[]).filter(k=>Object.hasOwn(cfg.documents,k));
+    el("llista").textContent=ids.length?"":"Encara no tens documents. Busca el sarró de la Roser.";
+    el("paper").textContent="";el("zoom").hidden=!ids.length;
+    ids.forEach(k=>boto("doc-"+k,cfg.documents[k].nom,()=>documentJoc(k),true,el("llista")));
+    if(ids.length)documentJoc(ids.includes(id)?id:ids[0]);
+    el("docs").showModal();
+  }
+  el("inventari").onclick=()=>inventari();
+  el("tancar").onclick=()=>el("docs").close();
+  el("zoom").onclick=()=>el("zoom").textContent=el("paper").classList.toggle("ampliat")?"Reduir":"Ampliar";
+  function obrir(){
+    atura();
+    if(localAR)return localAR(m=>desar("sarro",m));
+    if(!marca){marca=String(10000+crypto.getRandomValues(new Uint32Array(1))[0]%90000);escriure(".marca",marca)}
+    const url=new URL(cfg.visor);
+    url.hash="sarro="+marca+"&prova="+Number(cfg.prova);
+    finestra=window.open(url.href,"_blank");
+    el("retorn").hidden=false;
+    if(!finestra)avis.textContent="Si no s’ha obert el visor, permet obrir pestanyes i torna-ho a provar.";
+  }
+  function recuperar(c){
+    if(!marca||estat().sarro||pendent||ocupat)return;
+    if(!/^[123][0-9]{5}$/.test(c)||c.slice(1)!==marca){avis.textContent="Comprova les sis xifres que mostra el visor.";return;}
+    desar("sarro",["","FULL","BOIRA","MANUAL"][Number(c[0])]);
+  }
+  window.addEventListener("message",e=>{
+    if(e.origin===new URL(cfg.visor).origin&&finestra&&e.source===finestra&&typeof e.data?.sarro==="string")recuperar(e.data.sarro);
+  });
+  function introduccio(){
+    cap('<h2>01 · Inici</h2><p>La Roser, veïna d’Anàs, puja el pa al campament i fa d’enllaç. Sospita que algú ha canviat l’última ordre que va portar.</p><div class="full"><span class="segell">Missatge de la Roser</span><p id="cuco-veu"></p></div>');
+    el("veu").textContent="«"+cfg.veu+"»";
+    if(cfg.audio!=="REPLACE_ME"){
+      const a=document.createElement("audio");a.controls=true;a.id="cuco-audio";a.src=cfg.audio;trama.append(a);
+    }else if(window.speechSynthesis){
+      boto("escoltar","Escoltar la Roser · veu de prova",()=>{
+        if(veu){atura();el("escoltar").textContent="Tornar a escoltar";return;}
+        const u=veu=new SpeechSynthesisUtterance(cfg.veu);u.lang="ca-ES";u.rate=.94;
+        u.voice=speechSynthesis.getVoices().find(v=>v.lang.startsWith("ca"))||null;
+        el("escoltar").textContent="Aturar la lectura";
+        u.onend=u.onerror=e=>{if(veu===u){veu=null;el("escoltar").textContent="Tornar a escoltar";if(e.error)avis.textContent="Pots llegir la transcripció del missatge."}};
+        speechSynthesis.speak(u);
+      },true);
+    }
+    trama.insertAdjacentHTML("beforeend","<p>Recupera l’ordre original del sarró. Atura’t abans d’obrir la càmera.</p>");
+    boto("buscar","Buscar el sarró · 25 punts",obrir);
+    if(!localAR){
+      trama.insertAdjacentHTML("beforeend",'<div id="cuco-retorn"><label for="cuco-clau">Si el visor no torna automàticament, escriu les sis xifres del sarró.</label><input id="cuco-clau" maxlength="6" inputmode="numeric"></div>');
+      el("retorn").hidden=!marca;
+      boto("validar","Recuperar el contingut",()=>recuperar(el("clau").value.trim()),true,el("retorn"));
+    }
+  }
+  function mostrar(){
+    const p=estat();
+    if(d.missio.id!==1){
+      cap('<h2>02 · Campament</h2><p>Has desbloquejat el campament. Conserva l’ordre original. Aviat hauràs de comparar-la amb la que circula entre els soldats.</p><p>Fi de la fase 3. Els reptes del campament encara no estan disponibles.</p>');
+      return;
+    }
+    if(!p.sarro)return introduccio();
+    cap('<h2>Sarró recuperat · +25</h2><p>La Roser hi ha deixat l’ordre original i un croquis de la Vall de Cardós.</p>');
+    boto("ordre","Llegir l’ordre núm. 27",()=>inventari("ordre27"),true);
+    if(!p.pa){
+      trama.insertAdjacentHTML("beforeend",'<section class="full"><span class="segell">Bonus opcional · 10 punts</span><h2>El pa que ha sobrat</h2><div aria-label="Tres pans sencers">'+
+        '<span class="pa" aria-hidden="true">///</span>'.repeat(cfg.pans)+'</div><p>Llibreta de repartiment de la Roser</p><p>«Cada pa dona per a quatre soldats. Avui me n’han sobrat tres de sencers.»</p><label for="cuco-resposta">Quants soldats falten al campament?</label><input id="cuco-resposta" type="text" inputmode="numeric" maxlength="3"></section>');
+      boto("resoldre","Comprovar la resposta",()=>{
+        const x=el("resposta").value.trim();
+        if(!/^\d{1,3}$/.test(x)){avis.textContent="Escriu un nombre de soldats.";return;}
+        desar("pa",Number(x));
+      });
+      boto("ometre","Continuar sense bonus",()=>{
+        cap("<h2>Deixar el croquis?</h2><p>Sense el perfil d’Àneu no podràs fer el bonus d’Espot al fortí. Pots continuar la missió igualment.</p>");
+        boto("tornar","Tornar al repartiment",mostrar);
+        boto("saltar","Sí, anar al campament",()=>desar("campament",""),true);
+      },true);
+    }else{
+      trama.insertAdjacentHTML("beforeend","<h2>Bonus · +10</h2><p>Dotze soldats! L’ordre només n’autoritza dos. Qui els ha fet baixar a tots? Entre els plecs de la llibreta trobes un altre mapa.</p>");
+      boto("mapa","Veure el perfil d’Àneu",()=>inventari("aneu"),true);
+      boto("avancar","Anar al campament",()=>desar("campament",""));
+    }
+  }
+  if(!estat()||typeof estat()!=="object"||Array.isArray(estat())){cap("<p>No es pot llegir el progrés d’aquesta partida.</p>");return;}
+  if(!localAR&&!marca&&d.missio.id===1&&!estat().sarro){
+    cap("<h1>El Secret del Cuco</h1><p>Al fortí diuen que els soldats han desertat. Per què han encarregat el pa de demà?</p><ol><li>1. Inici</li><li>2. Campament</li><li>3. Fortí del Cuco</li></ol>");
+    boto("comencar","Obrir la parada 1 · Inici",mostrar);
+  }else mostrar();
+  try{pendent=JSON.parse(llegir(".pendent"));if(Array.isArray(pendent))reintent()}catch{}
+}
+</script>
+
+<button class="aux" id="cuco-reset">Reiniciar la demostració</button></div></main>
 <template id="cuco-bossa"><svg viewBox="0 0 100 100" aria-hidden="true" fill="#b37337" stroke="#432a17" stroke-width="3" stroke-linejoin="round">
       <path d="M22 48 Q18 -23 77 25 L82 45" fill="none" stroke-width="8"/>
       <rect x="10" y="34" width="80" height="55" rx="10"/>
@@ -126,6 +351,71 @@ input[type=range]{width:100%;min-height:44px;accent-color:#1f563d}
     </svg></template>
 <template id="cuco-perfil"><svg viewBox="0 0 500 95" aria-hidden="true"><path d="M0 72L46 55 96 65 164 22 205 35 257 18 287 38 335 24 375 57 420 43 500 75" stroke="#fff1b8" fill="none" stroke-width="5" stroke-linejoin="round"/></svg></template>
 <script>
+// EL SECRET DEL CUCO · Configuració de l'activitat
+// Cada parada té un únic repte principal, encara que tingui diversos passos.
+const CUCO_CONFIG = {
+  id: "SecretCuco",
+  puntsPrincipal: 25,
+  penalitzacioError: 0,
+  inici: {
+    prova: true,
+    visor: "https://360cardos-wq.github.io/cards360-assets/cuco-pwa/?v=3",
+    audio: "REPLACE_ME",
+    veu: "Aquest matí m’he trobat mig campament baixant cap a la vall. Al fortí diuen que estan desertant. Però hi ha una cosa que no entenc… Si pensaven fugir, per què m’han encarregat el pa de demà?",
+    pans: 3, racions: 4,
+    documents: {
+      ordre27: {nom:"Ordre núm. 27", text:"S’autoritza dos soldats a baixar a la vall abans de les sis. La resta de la tropa ha de romandre al campament.", imatge:"REPLACE_ME"},
+      cardos: {nom:"Perfil de Cardós", text:"Guarda aquest croquis. Des del fortí et servirà per orientar-te cap a Estaon.", imatge:"REPLACE_ME", linia:"0,82 44,62 59,67 100,27 133,53 148,45 195,79 254,43 280,52 320,34"},
+      aneu: {nom:"Perfil d’Àneu", text:"A l’altra banda de la carena hi ha les Valls d’Àneu. Reserva aquest perfil per al fortí.", imatge:"REPLACE_ME", linia:"0,74 40,43 60,54 78,32 115,60 164,22 202,65 216,59 250,88 282,54 320,61"}
+    }
+  },
+  parades: [
+    { id: 1, nom: "Inici",          bonus: 10 },
+    { id: 2, nom: "Campament",      bonus: 15 },
+    { id: 3, nom: "Fortí del Cuco", bonus: 25 }
+  ]
+};
+
+
+// El client només envia l'acció. El servidor calcula els punts i els documents.
+function Cuco_resoldreInici_(d, accio, valor, teBonus) {
+  const p = d.cuco.progres;
+  if (!p || typeof p !== "object" || Array.isArray(p) ||
+      (p.inventari !== undefined && !Array.isArray(p.inventari))) {
+    throw Error("Revisa el format del progrés a Estat LS.");
+  }
+  if (!["sarro","pa","campament"].includes(accio)) throw Error("Acció desconeguda.");
+  if (d.missio.id !== 1) return false;
+  const cfg = CUCO_CONFIG;
+  const afegir = (...ids) => { p.inventari = [...new Set((p.inventari || []).concat(ids))]; };
+  if (accio === "sarro") {
+    if (p.sarro) return false;
+    if (!["FULL","BOIRA","MANUAL"].includes(valor)) throw Error("Mode de visor desconegut.");
+    p.sarro = true;
+    p.modeSarro = valor;
+    afegir("ordre27","cardos");
+    d.cuco.punts += cfg.puntsPrincipal;
+  } else {
+    if (!p.sarro) throw Error("Primer has de recuperar el sarró.");
+    if (accio === "pa") {
+      if (p.pa) return false;
+      if (String(valor).trim() !== String(cfg.inici.pans * cfg.inici.racions)) {
+        d.pista = "Torna a comptar les racions de tots els pans. No perds punts.";
+        return false;
+      }
+      p.pa = true;
+      afegir("aneu");
+      if (!teBonus) d.cuco.punts += cfg.parades[0].bonus;
+    } else {
+      p.iniciComplet = true;
+      d.missio = {id: 2, nom: cfg.parades[1].nom};
+    }
+  }
+  return true;
+}
+
+
+const configPartida=CUCO_CONFIG;
 (() => {
   // CONFIGURACIÓ · Dades del recorregut. Omple cada escena després de la visita de camp.
   // lat i lon indiquen des d'on es mira. Azimut respecte al nord i pitch sobre l'horitzó.
@@ -425,6 +715,7 @@ function dibuixarEsferaCampirme() {
     if(final) return;
     final=true;
     desviacio="Desviació X "+graus(diferencia(rumb,objectiu))+" · Y "+graus(inclinacio-elevacio);
+    if(retorn && idEscena==="sarro"){ const fn=retorn;parar();fn(mode);return; }
     desar({fet:true,mode});
     if (perfil) sarro.append(document.createElement("strong"));
     el("fet").hidden=false;
@@ -610,6 +901,60 @@ function dibuixarEsferaCampirme() {
   window.addEventListener("pagehide",pausa);
   document.addEventListener("visibilitychange",()=>{if(document.hidden)pausa();});
   menu();
+  // La prova 2D conserva el selector. La fase 3 obre només el sarró.
+  let retorn=null;
+  const params=new URLSearchParams(location.hash.slice(1)), marca=params.get("sarro");
+  const esJoc=new URLSearchParams(location.search).get("v")==="3";
+  if(esJoc){
+    const camp=/^\d{5}$/.test(marca||"");
+    const fase=el("fase"), etiqueta=document.querySelector("header b:last-child");
+    document.title="El Secret del Cuco · Inici";
+    etiqueta.textContent=camp?"01 · INICI":"DEMO · INICI";
+    el("inici").hidden=el("detall").hidden=true;
+    function tornar(){
+      parar();pas="";el("prova").hidden=true;fase.hidden=false;retorn=null;
+      window.scrollTo(0,0);
+    }
+    function buscar(fn){
+      fase.hidden=true;el("demo").checked=!camp||params.get("prova")==="1";
+      retorn=fn;triar("sarro");
+      el("stop").textContent=camp?"Tornar a la partida":"Tornar a Inici";
+      el("stop").onclick=camp?()=>{parar();window.close();el("prova").hidden=true;el("resguard").hidden=false;el("resguard").textContent="Torna a la pestanya de la partida."}:tornar;
+    }
+    if(camp){
+      buscar(m=>{
+        const c=String(["","FULL","BOIRA","MANUAL"].indexOf(m))+marca;
+        const full=el("resguard");el("prova").hidden=true;pas="";full.hidden=false;
+        full.innerHTML="<h1>Sarró recuperat</h1><p>Torna a la pestanya de la partida. Si cal, introdueix-hi aquestes sis xifres.</p><h2>"+c+"</h2><button>Tornar a la partida</button>";
+        full.querySelector("button").onclick=()=>window.close();
+        window.scrollTo(0,0);
+        if(window.opener){
+          window.addEventListener("message",e=>{
+            if(e.source===window.opener&&e.data?.desat===marca)window.close();
+          });
+          // El rebut només conté el mode i la marca efímera. No s'envia el codi d'equip.
+          window.opener.postMessage({sarro:c},"*");
+        }
+      });
+    }else{
+      const k="SecretCuco.demo3";
+      let joc={correcte:true,inici:"demo3",equip:"local",missio:{id:1,nom:"Inici"},cuco:{punts:0,maxim:125,progres:{}}};
+      try{const x=JSON.parse(localStorage.getItem(k));if(x?.cuco?.progres&&x.missio)joc=x}catch{}
+      joc.cuco.inici=configPartida.inici;
+      fase.hidden=false;
+      Cuco_jugar(joc,(accio,valor,ok)=>{
+        const nou=JSON.parse(JSON.stringify(joc));delete nou.pista;
+        Cuco_resoldreInici_(nou,accio,valor,!!joc.cuco.progres.pa);
+        joc=nou;
+        try{localStorage.setItem(k,JSON.stringify(joc))}catch{}
+        ok(joc);
+      },fn=>buscar(m=>{tornar();fn(m)}));
+      el("reset").insertAdjacentHTML("beforebegin","<small>Prova local · Els punts només es desen en aquest navegador.</small>");
+      el("reset").onclick=()=>{try{localStorage.removeItem(k);localStorage.removeItem("cuco.inici.demo3.local.pendent")}catch{}location.reload()};
+    }
+  }
+
+
   el("copiar").onclick=async()=>{
     if(pas==="mirar"&&!final) informe();
     try {
