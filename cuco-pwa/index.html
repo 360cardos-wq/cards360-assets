@@ -59,7 +59,8 @@ details{margin-top:16px;border-top:1px solid #bac5b9}
 input[type=range]{width:100%;min-height:44px;accent-color:#1f563d}
 #cuco-fet{padding:14px;background:#dcead8;margin:10px 0;border-radius:12px}
 </style>
-</head>
+<meta name="referrer" content="no-referrer">
+<style>body.integrat #cuco-joc{background:white;border-radius:20px;padding:16px;box-shadow:0 4px 14px #0f172a10}body.integrat #cuco-joc p,body.integrat #cuco-joc label,body.integrat #cuco-joc li,body.integrat #cuco-joc button{font-size:17px}body.integrat #cuco-joc h2{font-size:25px}body.integrat #cuco-resguard a{display:block;color:#164c32;margin:20px 0}</style></head>
 <body>
 <main>
 <style>.header{
@@ -418,25 +419,14 @@ body.integrat:has(#cuco-mirar:not([hidden])) #cuco-visor{margin-top:0}
  </dialog>
 </section>
 <script>
-function Cuco_iniciar() {
-  document.getElementById("joc").classList.add("cuco-actiu");
-  mostrarElement("contingutMissioMaquis","none");
-  dibuixarHeader();
-  iniciarCronometre();
-  const codi = obtenirCodiTargeta();
-  Cuco_jugar(partida, (accio,valor,ok,ko) => google.script.run
-    .withSuccessHandler(d=>{if(d.correcte) partida=d;ok(d);})
-    .withFailureHandler(ko).apiCucoInici(codi,partida.inici,accio,valor));
-}
-
-function Cuco_jugar(d, enviar, localAR) {
+function Cuco_jugar(d, enviar, localAR, connectat=false) {
   const el = n=>document.getElementById("cuco-"+n);
   const cfg=d.cuco.inici, trama=el("trama"), avis=el("avis");
   const clau="cuco.inici."+d.inici+"."+d.equip;
-  let ocupat=false, finestra, pendent, veu;
+  let ocupat=false, pendent, veu;
   const llegir=k=>{try{return localStorage.getItem(clau+k)}catch{return null}};
   const escriure=(k,x)=>{try{x===null?localStorage.removeItem(clau+k):localStorage.setItem(clau+k,x);return true}catch{return false}};
-  let marca=llegir(".marca");
+
   el("joc").style.display="block";
   const estat=()=>d.cuco.progres;
   function boto(id,text,fn,sec=false,contenidor=trama) {
@@ -471,7 +461,6 @@ function Cuco_jugar(d, enviar, localAR) {
       if(!r?.correcte){error();avis.textContent=r?.missatge||"Revisa la partida.";return;}
       ocupat=false;pendent=null;escriure(".pendent",null);
       d=r;mostrar();avis.textContent=d.pista||"";
-      if(accio==="sarro"&&estat().sarro&&finestra&&!finestra.closed)finestra.postMessage({desat:marca},new URL(cfg.visor).origin);
     },error)}catch{error()}
   }
   function reintent(){if(pendent&&!ocupat)desar(...pendent)}
@@ -503,22 +492,8 @@ function Cuco_jugar(d, enviar, localAR) {
   el("zoom").onclick=()=>el("zoom").textContent=el("paper").classList.toggle("ampliat")?"Reduir":"Ampliar";
   function obrir(){
     atura();
-    if(localAR)return localAR(m=>desar("sarro",m));
-    if(!marca){marca=String(10000+crypto.getRandomValues(new Uint32Array(1))[0]%90000);escriure(".marca",marca)}
-    const url=new URL(cfg.visor);
-    url.hash="sarro="+marca+"&prova="+Number(cfg.prova);
-    finestra=window.open(url.href,"_blank");
-    el("retorn").hidden=false;
-    if(!finestra)avis.textContent="Si no s’ha obert el visor, permet obrir pestanyes i torna-ho a provar.";
+    localAR(m=>desar("sarro",m));
   }
-  function recuperar(c){
-    if(!marca||estat().sarro||pendent||ocupat)return;
-    if(!/^[123][0-9]{5}$/.test(c)||c.slice(1)!==marca){avis.textContent="Comprova les sis xifres que mostra el visor.";return;}
-    desar("sarro",["","FULL","BOIRA","MANUAL"][Number(c[0])]);
-  }
-  window.addEventListener("message",e=>{
-    if(e.origin===new URL(cfg.visor).origin&&finestra&&e.source===finestra&&typeof e.data?.sarro==="string")recuperar(e.data.sarro);
-  });
   function introduccio(){
     cap('<h2>01 · Inici</h2><p>La Roser, veïna d’Anàs, puja el pa al campament i fa d’enllaç. Sospita que algú ha canviat l’última ordre que va portar.</p><div class="full"><span class="segell">Missatge de la Roser</span><p id="cuco-veu"></p></div>');
     el("veu").textContent="«"+cfg.veu+"»";
@@ -536,11 +511,6 @@ function Cuco_jugar(d, enviar, localAR) {
     }
     trama.insertAdjacentHTML("beforeend","<p>Recupera l’ordre original del sarró. Atura’t abans d’obrir la càmera.</p>");
     boto("buscar","Buscar el sarró · 25 punts",obrir);
-    if(!localAR){
-      trama.insertAdjacentHTML("beforeend",'<div id="cuco-retorn"><label for="cuco-clau">Si el visor no torna automàticament, escriu les sis xifres del sarró.</label><input id="cuco-clau" maxlength="6" inputmode="numeric"></div>');
-      el("retorn").hidden=!marca;
-      boto("validar","Recuperar el contingut",()=>recuperar(el("clau").value.trim()),true,el("retorn"));
-    }
   }
   function mostrar(){
     const p=estat();
@@ -571,10 +541,7 @@ function Cuco_jugar(d, enviar, localAR) {
     }
   }
   if(!estat()||typeof estat()!=="object"||Array.isArray(estat())){cap("<p>No es pot llegir el progrés d’aquesta partida.</p>");return;}
-  if(!localAR&&!marca&&d.missio.id===1&&!estat().sarro){
-    cap("<h1>El Secret del Cuco</h1><p>Al fortí diuen que els soldats han desertat. Per què han encarregat el pa de demà?</p><ol><li>1. Inici</li><li>2. Campament</li><li>3. Fortí del Cuco</li></ol>");
-    boto("comencar","Obrir la parada 1 · Inici",mostrar);
-  }else mostrar();
+  mostrar();
   try{pendent=JSON.parse(llegir(".pendent"));if(Array.isArray(pendent))reintent()}catch{}
 }
 </script>
@@ -1143,7 +1110,8 @@ function dibuixarEsferaCampirme() {
   // La prova 2D conserva el selector. La fase 3 obre només el sarró.
   let retorn=null;
   const params=new URLSearchParams(location.hash.slice(1)), marca=params.get("sarro");
-  const esJoc=["3","3b"].includes(new URLSearchParams(location.search).get("v"));
+  const integrat=new URLSearchParams(location.search).get("v")==="joc";
+  const esJoc=["3","3b","joc"].includes(new URLSearchParams(location.search).get("v"));
   if(esJoc){
     const camp=/^\d{5}$/.test(marca||"");
     const fase=el("fase"), etiqueta=document.querySelector("header b:last-child");
@@ -1154,13 +1122,14 @@ function dibuixarEsferaCampirme() {
       parar();pas="";el("prova").hidden=true;fase.hidden=false;retorn=null;
       window.scrollTo(0,0);
     }
+    let provaCamp=false;
     function buscar(fn){
-      fase.hidden=true;el("demo").checked=!camp||params.get("prova")==="1";
+      fase.hidden=true;el("demo").checked=integrat?provaCamp:!camp||params.get("prova")==="1";
       retorn=fn;triar("sarro");
       el("stop").textContent=camp?"Tornar a la partida":"Tornar a Inici";
       el("stop").onclick=camp?()=>{parar();window.close();el("prova").hidden=true;el("resguard").hidden=false;el("resguard").textContent="Torna a la pestanya de la partida."}:tornar;
     }
-    if(camp){
+    if(camp||integrat){
       document.body.classList.add("integrat");
       el("header").hidden=false;
       let partida=null,rellotge;
@@ -1221,6 +1190,63 @@ function format2(valor) {
 
 }
       const campId=n=>document.getElementById(n);
+      // Mateix desplegament i protocol de sincronització que Campirme.
+      if(integrat){
+        const api="https://script.google.com/macros/s/AKfycbxQEIQBk4pR08-NJ13BV64diBgPGQbtu6LXEocCoSkMI3ChQdz8gKEHZrgRGAsSw7zVmw/exec";
+        const clauSessio="cuco.partida";
+        const caixa=el("resguard");
+        let credencials;
+        if(params.has("codi") && params.has("inici")){
+          credencials=[params.get("codi"),params.get("inici")];
+          try{
+            sessionStorage.setItem(clauSessio,JSON.stringify(credencials));
+            history.replaceState(null,"",location.pathname+location.search);
+          }catch{}
+        }else{
+          try{credencials=JSON.parse(sessionStorage.getItem(clauSessio))}catch{}
+        }
+        async function crida(accio,valor){
+          const ctrl=new AbortController(),temps=setTimeout(()=>ctrl.abort(),30000);
+          try{
+            const r=await fetch(api,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},
+              body:JSON.stringify({fn:"apiCucoInici",args:[...credencials,accio,valor]}),
+              signal:ctrl.signal,redirect:"follow",credentials:"omit"});
+            if(!r.ok)throw Error("HTTP "+r.status);
+            const json=await r.json();
+            if(!json.ok||!json.data)throw Error("No s’ha pogut sincronitzar.");
+            return json.data;
+          }finally{clearTimeout(temps)}
+        }
+        function capcalera(d){
+          partida=d;
+          campId("equip").textContent=d.equip;
+          campId("progressText").textContent=d.missio.id+" / "+d.totalMissions;
+          campId("progressFill").style.width=(100*d.missio.id/d.totalMissions)+"%";
+          actualitzarCronometre();
+        }
+        function avis(text){
+          caixa.hidden=false;
+          caixa.innerHTML='<h2>El Secret del Cuco</h2><p></p><button>Tornar-ho a provar</button><a>Entrar des de Cardós 360</a>';
+          caixa.querySelector("p").textContent=text;
+          caixa.querySelector("a").href=api;
+          caixa.querySelector("button").onclick=carregar;
+        }
+        async function carregar(){
+          if(!Array.isArray(credencials)||credencials.length!==2)return avis("Obre la partida amb la teva targeta.");
+          caixa.hidden=false;caixa.textContent="Recuperant la partida…";
+          let d;
+          try{d=await crida("llegir",null)}catch{return avis("No s’ha pogut connectar amb Cardós 360. Comprova la connexió.")}
+          if(!d.correcte)return avis(d.missatge);
+          provaCamp=d.cuco.inici.prova===true;caixa.hidden=true;fase.hidden=false;el("reset").hidden=true;
+          capcalera(d);rellotge=setInterval(actualitzarCronometre,1000);
+          Cuco_jugar(d,(accio,valor,ok,ko)=>{
+            crida(accio,valor).then(r=>{if(r.correcte)capcalera(r);ok(r)},ko);
+          },fn=>buscar(m=>{tornar();fn(m)}),true);
+        }
+        carregar();
+        return;
+      }
+
       campId("progressFill").style.width="33.33%";
       campId("cronometre").textContent="—";
       window.addEventListener("message",e=>{
