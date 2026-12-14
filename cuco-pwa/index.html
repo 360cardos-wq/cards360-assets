@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#122f27">
+<title>El Secret del Cuco · Prova 2B</title>
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:#f4f3ea;color:#142f27;font:17px/1.45 system-ui,sans-serif}
+main{max-width:580px;margin:auto;padding:16px 16px max(16px,env(safe-area-inset-bottom))}
+header{display:flex;justify-content:space-between;font-size:13px;font-weight:800;letter-spacing:.1em}
+h1{font-size:clamp(26px,7vw,38px);margin:14px 0 0;letter-spacing:-.04em}
+p{margin:10px 0}
+button,summary{font:inherit;font-weight:700;cursor:pointer;min-height:48px}
+button{width:100%;border:0;border-radius:12px;padding:13px;color:white;background:#123d30;margin-top:8px}
+button:disabled{background:#52635d;cursor:default}
+.aux{color:#123d30;background:transparent;border:1px solid #63786d}
+small{display:block;font-size:15px;margin-top:10px}
+summary{padding:14px 0}
+pre{font:14px/1.5 monospace;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
+#cuco-visor{position:relative;overflow:hidden;border-radius:18px;background:#10261f;margin-top:12px;height:49vh;height:49dvh;min-height:218px}
+video{width:100%;height:100%;object-fit:cover;display:block}
+#cuco-visor span{position:absolute;background:#0d211ee8;color:white;border-radius:10px;padding:6px 12px;font-weight:700;top:10px;left:10px}
+#cuco-visor #cuco-gir{left:auto;right:10px;color:#ffdc8d}
+#cuco-visor #cuco-fletxa{top:50%;transform:translateY(-50%);font-size:24px;color:#ffdf8a}
+#cuco-centre{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);height:32px;width:32px;border:2px solid white;box-shadow:0 0 0 2px #122f27,inset 0 0 0 2px #122f27;border-radius:50%;pointer-events:none}
+#cuco-sarro{position:absolute;top:50%;transform:translate(-50%,-50%);background:transparent;width:84px;height:90px;padding:0;margin:0;filter:drop-shadow(0 3px 4px #0009)}
+#cuco-sarro:enabled{outline:3px solid #ffe18d;border-radius:50%;background:#ffdf8a33}
+#cuco-estat{font-weight:650}
+#cuco-dades{font-variant-numeric:tabular-nums}
+#cuco-controls{display:flex;gap:8px}
+details{margin-top:16px;border-top:1px solid #bac5b9}
+</style>
+</head>
+<body>
+<main>
+<header><b>CARDÓS 360</b><b>PROVA 2B</b></header>
+<div id="cuco-intro">
+  <h1>El Secret del Cuco</h1>
+  <p>Tria un punt llunyà fàcil de reconèixer. Sense moure't de lloc, fixa-hi el sarró de la Roser i comprova si el tornes a trobar.</p>
+  <button id="cuco-inici">Activar càmera i orientació</button>
+  <small>Obre la prova directament a Chrome o Safari. No grava ni envia imatges. No cal codi ni GPS.</small>
+</div>
+<div id="cuco-visor" hidden>
+  <video id="cuco-video" playsinline muted autoplay></video>
+  <span id="cuco-rumb">—</span><span id="cuco-gir" hidden></span>
+  <div id="cuco-centre"></div>
+  <button id="cuco-sarro" hidden disabled aria-label="Obrir el sarró de la Roser">
+    <svg viewBox="0 0 100 100" aria-hidden="true" fill="#b37337" stroke="#432a17" stroke-width="3" stroke-linejoin="round">
+      <path d="M22 48 Q18 -23 77 25 L82 45" fill="none" stroke-width="8"/>
+      <rect x="10" y="34" width="80" height="55" rx="10"/>
+      <path d="M10 40 Q10 31 18 31 H82 Q90 31 90 40 V57 Q50 76 10 57Z" fill="#dfa75b"/>
+      <path d="M16 40 V54 Q50 69 84 54 V40" fill="none" stroke="#ffe0a6" stroke-dasharray="4 3" stroke-width="2"/>
+      <rect x="43" y="47" width="14" height="31" rx="4" fill="#80451e"/>
+      <rect x="41" y="56" width="18" height="12" rx="2" fill="#ffdd83"/>
+    </svg>
+  </button>
+  <span id="cuco-fletxa" hidden></span>
+</div>
+<p id="cuco-estat" role="status"></p>
+<small id="cuco-dades"></small>
+<div id="cuco-controls" hidden>
+  <button id="cuco-fixar" disabled>Fixar el sarró</button>
+  <button id="cuco-stop" class="aux">Aturar</button>
+</div>
+<details id="cuco-detall">
+  <summary>Diagnòstic de la prova</summary>
+  <pre id="cuco-informe"></pre>
+  <button class="aux" id="cuco-copiar">Copiar diagnòstic</button>
+</details>
+</main>
+<script>
+(() => {
+  // Només provem l'ancoratge horitzontal. No hi ha cap connexió amb la partida.
+  const config = { campVisual:45, tolerancia:10, espera:600, girMinim:60 };
+  const el = nom => document.getElementById("cuco-" + nom);
+  const video = el("video"), sarro = el("sarro"), fletxa = el("fletxa");
+  const estat = text => { if (el("estat").textContent !== text) el("estat").textContent = text; };
+  const normalitza = a => (a % 360 + 360) % 360;
+  const diferencia = (a,b) => normalitza(a-b+180)-180;
+  const graus = a => a == null ? "—" : Math.round(a*10)/10 + "°";
+  let sessio=0, activa=false, timer, camera="", sensor="", font="", ultima=0;
+  let rumb=null, inclinacio=null, objectiu=null, girMax=0, iniciFocus=null, retorn=null;
+  let x=0, y=0, anterior=null, final=false, salt=0;
+
+  // Mateixa projecció de la càmera posterior que a Campirme amb el mòbil dret.
+  function orientar(e) {
+    const ios = Number.isFinite(e.webkitCompassHeading) && e.webkitCompassHeading >= 0;
+    if (!ios && (!(e.absolute || e.type==="deviceorientationabsolute") || !Number.isFinite(e.alpha))) return;
+    if (!Number.isFinite(e.beta) || !Number.isFinite(e.gamma)) return;
+    const rad=Math.PI/180, b=e.beta*rad, g=e.gamma*rad, a=e.alpha*rad;
+    inclinacio = Math.asin(-Math.cos(b)*Math.cos(g))/rad;
+    ultima=Date.now();
+    font=ios ? "webkitCompassHeading" : "Euler absolut";
+    if (Math.abs(inclinacio)>25 || e.beta<=0 || innerWidth>innerHeight) {
+      sensor="Posa el mòbil dret i apunta cap a l’horitzó.";
+      rumb=null; return;
+    }
+    if (ios && e.webkitCompassAccuracy<0) {
+      sensor="Calibra la brúixola dibuixant un 8 amb el mòbil.";
+      rumb=null; return;
+    }
+    const est=-Math.cos(a)*Math.sin(g)-Math.sin(a)*Math.sin(b)*Math.cos(g);
+    const nord=-Math.sin(a)*Math.sin(g)+Math.cos(a)*Math.sin(b)*Math.cos(g);
+    const angle=ios ? e.webkitCompassHeading : Math.atan2(est,nord)/rad;
+    // Suavitzem el gir sense salts en passar de 359° a 0°.
+    if (rumb!==null && Math.abs(diferencia(angle,anterior))>45) salt=Date.now();
+    anterior=angle;
+    const pes=rumb===null ? 1 : 0.26;
+    x=(1-pes)*x+pes*Math.cos(angle*rad);
+    y=(1-pes)*y+pes*Math.sin(angle*rad);
+    rumb=normalitza(Math.atan2(y,x)/rad);
+    sensor=font;
+  }
+
+  function informe() {
+    el("informe").textContent=[
+      "Cardós 360 · Cuco 2B", navigator.userAgent,
+      (window.top===window.self?"Pàgina directa":"Iframe")+" · "+(isSecureContext?"Context segur":"Context no segur"),
+      "Càmera · "+camera, "Orientació · "+sensor,
+      "Rumb "+graus(rumb)+" · Inclinació "+graus(inclinacio),
+      "Sarró "+graus(objectiu)+" · Gir màxim "+graus(girMax),
+      "Desviació en tocar-lo "+graus(retorn),el("estat").textContent
+    ].join("\n");
+  }
+  function pintar() {
+    const ara=Date.now();
+    if (ultima && ara-ultima>=3000) {
+      sensor="Sense rumb absolut durant 3 s. Revisa els permisos dels sensors.";
+      rumb=null;
+    }
+    const llest=rumb!==null && video.readyState>=2 && !video.paused;
+    el("rumb").textContent=graus(rumb);
+    el("dades").textContent=camera+" · "+sensor;
+    el("fixar").disabled=!llest;
+    if (!llest || ara-salt<1200) {
+      sarro.hidden=fletxa.hidden=el("gir").hidden=true;
+      iniciFocus=null;
+      estat(ara-salt<1200 ? "Salt de rumb. Si es repeteix, dibuixa un 8 amb el mòbil." :
+        rumb===null ? sensor : "Esperant la imatge de la càmera…");
+    } else if (objectiu===null) {
+      sarro.hidden=fletxa.hidden=el("gir").hidden=true;
+      estat("Centra la referència al cercle i fixa el sarró.");
+    } else {
+      const dx=diferencia(objectiu,rumb);
+      if (!final) girMax=Math.max(girMax,Math.abs(dx));
+      el("gir").hidden=false;
+      el("gir").textContent="Gir "+graus(-dx);
+      if (Math.abs(dx)>config.campVisual/2) {
+        sarro.hidden=true;
+        fletxa.hidden=false;
+        fletxa.style.left=dx<0?"8px":"auto";
+        fletxa.style.right=dx>0?"8px":"auto";
+        fletxa.textContent=dx<0?"←":"→";
+      } else {
+        fletxa.hidden=true;
+        sarro.hidden=false;
+        sarro.style.left=(50+100*dx/config.campVisual)+"%";
+      }
+      if (Math.abs(dx)>config.tolerancia || girMax<config.girMinim) iniciFocus=null;
+      else if (iniciFocus===null) iniciFocus=ara;
+      sarro.disabled=final || iniciFocus===null || ara-iniciFocus<config.espera;
+      if (final) estat("Sarró recuperat! Desviació en tocar-lo "+graus(retorn)+".");
+      else if (girMax<config.girMinim) estat("Gira uns 90° a la dreta fins que el sarró quedi fora de la imatge.");
+      else if (iniciFocus===null) estat("Torna a apuntar al punt inicial. Segueix la fletxa.");
+      else estat(sarro.disabled?"Mantén el mòbil quiet…":"Toca el sarró per obrir-lo.");
+    }
+    if (el("detall").open) informe();
+  }
+  el("fixar").onclick=()=>{
+    if (rumb===null) return;
+    objectiu=rumb; girMax=0; iniciFocus=retorn=null; final=false;
+    el("fixar").textContent="Tornar a fixar";
+    pintar();
+  };
+  sarro.onclick=()=>{
+    pintar();
+    if (sarro.disabled || sarro.hidden) return;
+    retorn=diferencia(rumb,objectiu); final=true;
+    pintar(); informe();
+  };
+  function aturar() {
+    if (!activa) return;
+    informe(); activa=false; sessio++;
+    clearInterval(timer);
+    window.removeEventListener("deviceorientationabsolute",orientar);
+    window.removeEventListener("deviceorientation",orientar);
+    if (video.srcObject) video.srcObject.getTracks().forEach(p=>p.stop());
+    video.srcObject=null;
+    el("visor").hidden=el("controls").hidden=true;
+    el("intro").hidden=false;
+    el("inici").textContent="Repetir la prova";
+    el("dades").textContent="";
+    estat("Prova aturada. Pots copiar el diagnòstic.");
+  }
+  function fallada(missatge) {
+    camera=missatge; estat(missatge); aturar();
+    estat(missatge); el("detall").open=true;
+  }
+  async function sensors(id) {
+    try {
+      if (!window.DeviceOrientationEvent) throw Error("Orientació no disponible.");
+      if (typeof DeviceOrientationEvent.requestPermission==="function") {
+        const permis=await DeviceOrientationEvent.requestPermission();
+        if (permis!=="granted") throw Error("Permís d’orientació denegat.");
+      }
+      if (sessio!==id) return;
+      ultima=Date.now();
+      window.addEventListener("deviceorientationabsolute",orientar);
+      window.addEventListener("deviceorientation",orientar);
+    } catch (e) {
+      if (sessio===id) sensor=e.message;
+    }
+  }
+  async function obrir(id) {
+    try {
+      if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia)
+        throw Error("Obre la pàgina directament per HTTPS en un navegador compatible.");
+      const flux=await navigator.mediaDevices.getUserMedia({video:{facingMode:{exact:"environment"}},audio:false});
+      if (sessio!==id) {flux.getTracks().forEach(p=>p.stop()); return;}
+      video.srcObject=flux;
+      const pista=flux.getVideoTracks()[0];
+      pista.onended=()=>{if (sessio===id) fallada("Càmera interrompuda.");};
+      const costat=pista.getSettings?.().facingMode;
+      if (costat==="user") throw Error("S’ha activat la càmera frontal.");
+      video.muted=true;
+      await video.play();
+      if(sessio===id) camera=(costat==="environment"?"Posterior":"Comprova la càmera posterior")+" · "+video.videoWidth+" × "+video.videoHeight;
+    } catch(e) {
+      const motius={
+        NotAllowedError:"Revisa el permís de càmera del navegador i del lloc web.",
+        NotReadableError:"Tanca altres aplicacions que facin servir la càmera.",
+        OverconstrainedError:"No s’ha pogut seleccionar la càmera posterior.",
+        NotFoundError:"No s’ha trobat cap càmera posterior."
+      };
+      if(sessio===id) fallada(e.name+" · "+(motius[e.name]||e.message));
+    }
+  }
+  el("inici").onclick=()=>{
+    if(activa) return;
+    activa=true; sessio++;
+    rumb=inclinacio=objectiu=retorn=iniciFocus=anterior=null;
+    girMax=salt=ultima=0; final=false;
+    camera="Esperant la càmera"; sensor="Esperant l’orientació…";
+    el("detall").open=false;
+    el("copiar").textContent="Copiar diagnòstic";
+    el("intro").hidden=true;
+    el("visor").hidden=el("controls").hidden=false;
+    el("fixar").textContent="Fixar el sarró";
+    pintar(); timer=setInterval(pintar,50);
+    // Demanem tots dos permisos des del toc inicial, també a Safari.
+    sensors(sessio); obrir(sessio);
+  };
+  el("stop").onclick=aturar;
+  window.addEventListener("pagehide",aturar);
+  document.addEventListener("visibilitychange",()=>{if(document.hidden) aturar();});
+  el("copiar").onclick=async()=>{
+    if(activa) informe();
+    try {
+      await navigator.clipboard.writeText(el("informe").textContent);
+      el("copiar").textContent="Diagnòstic copiat";
+    } catch {
+      el("copiar").textContent="Selecciona i copia el text de dalt";
+    }
+  };
+  informe();
+})();
+</script>
+</body>
+</html>
