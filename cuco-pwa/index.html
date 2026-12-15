@@ -4,7 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#122f27">
-<title>El Secret del Cuco · Prova 2D</title>
+<title>El Secret del Cuco · Cardós 360</title>
+<link rel="stylesheet" id="cuco-estils-cardos" href="../campirme-pwa/styles.css" media="not all">
+<script defer src="https://script.google.com/macros/s/AKfycbxQEIQBk4pR08-NJ13BV64diBgPGQbtu6LXEocCoSkMI3ChQdz8gKEHZrgRGAsSw7zVmw/exec?view=componentscuco"></script>
 <style>
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -66,202 +68,30 @@ input[type=range]{width:100%;min-height:44px;accent-color:#1f563d}
 #cuco-cal-marc{position:relative;margin-top:12px;border-radius:16px;overflow:hidden}
 #cuco-cal-video{display:block;width:100%;max-height:46vh;object-fit:contain;background:#26332d}
 #cuco-cal-marc span{position:absolute;inset:50% auto auto 50%;transform:translate(-50%,-50%);color:#fff;font-size:38px;text-shadow:0 1px 5px #000;pointer-events:none}
-.cuco-capes{display:grid;margin:10px 0}.cuco-capes span{grid-area:1/1;padding:8px}.cuco-copia{background:#fcf1d6}.cuco-ranking{border-collapse:collapse;width:100%;font-size:15px}.cuco-ranking :is(th,td){border-bottom:1px solid #dfe7df;padding:8px;text-align:left;overflow-wrap:anywhere}#cuco-trama progress{width:100%;accent-color:#26332d}
+.cuco-ranking{border-collapse:collapse;width:100%;font-size:15px}.cuco-ranking :is(th,td){border-bottom:1px solid #dfe7df;padding:8px;text-align:left;overflow-wrap:anywhere}#cuco-trama progress{width:100%;accent-color:#26332d}
 </style>
 <meta name="referrer" content="no-referrer">
-<style>body.integrat #cuco-joc{background:white;border-radius:20px;padding:16px;box-shadow:0 4px 14px #0f172a10}body.integrat #cuco-joc p,body.integrat #cuco-joc label,body.integrat #cuco-joc li,body.integrat #cuco-joc button{font-size:17px}body.integrat #cuco-joc h2{font-size:25px}body.integrat #cuco-resguard a{display:block;color:#164c32;margin:20px 0}</style></head>
+</head>
 <body>
 <main>
-<style>.header{
-
-    position:sticky;
-
-    top:0;
-
-    z-index:1000;
-
-    background:
-        linear-gradient(
-            rgba(38,51,45,.58),
-            rgba(38,51,45,.82)
-        ),
-        url("../assets/header.jpeg");
-        
-    color:white;
-
-    border-radius:0 0 24px 24px;
-
-    padding:16px 18px 18px;
-
-    margin-bottom:18px;
-
-    box-shadow:
-        0 8px 24px rgba(15,23,42,.18);
-
-}
-
-.header-top{
-
-    display:flex;
-
-    align-items:center;
-
-    gap:14px;
-
-}
-
-.activitat-icona{
-
-    font-size:48px;
-
-    width:58px;
-
-    height:58px;
-
-    display:flex;
-
-    align-items:center;
-
-    justify-content:center;
-
-    flex:none;
-
-}
-
-.header-titol{
-
-    flex:1;
-
-}
-
-.activitat-nom{
-
-    font-size:var(--text-xl);
-
-    font-weight:bold;
-
-}
-
-.missio-numero{
-
-    font-size:var(--text-s);
-
-    opacity:.8;
-
-    margin-top:4px;
-
-}
-
-.cronometre{
-
-    font-size:var(--text-timer);
-
-    font-weight:bold;
-
-    color:#4ADE80;
-
-    font-family:monospace;
-
-}
-
-.equip-card{
-
-    margin-top:18px;
-
-    padding:14px;
-
-    border-radius:14px;
-
-    background:rgba(255,255,255,.08);
-
-    font-size:var(--text-s);
-
-}
-
-.progress-container{
-
-    margin-top:18px;
-
-}
-
-.progress-header{
-
-    display:flex;
-
-    justify-content:space-between;
-
-    align-items:center;
-
-    margin-bottom:10px;
-
-    font-size:var(--text-s);
-
-    font-weight:700;
-
-    opacity:.95;
-
-}
-
-.progress-bar{
-
-    width:100%;
-
-    height:14px;
-
-    background:rgba(255,255,255,.12);
-
-    border-radius:999px;
-
-    overflow:hidden;
-
-    box-shadow:
-        inset 0 1px 3px rgba(0,0,0,.18);
-
-}
-
-.progress-fill{
-
-    height:100%;
-
-    width:0%;
-
-    background:
-        linear-gradient(
-            90deg,
-            #7ddc92 0%,
-            #4ade80 100%
-        );
-
-    border-radius:999px;
-
-    box-shadow:
-        0 0 10px rgba(74,222,128,.25);
-
-    transition:
-        width .5s ease;
-
-}
-#cuco-header{--text-xl:clamp(17px,5vw,25px);--text-timer:clamp(17px,5vw,26px);--text-s:15px;position:relative;padding:12px;background-position:center;background-size:cover;margin:0 0 12px;line-height:1.2}
-#cuco-header .header-top{gap:7px}
-#cuco-header .activitat-icona{width:26px;height:30px;font-size:23px}
-#cuco-header .progress-container{margin-top:8px}
-#cuco-header .progress-header{margin-bottom:4px}
-#cuco-header .progress-bar{height:7px}
-#cuco-header .equip-card{margin-top:8px;padding:7px;overflow-wrap:anywhere}
-body.integrat{background:#eef2f6;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
-body.integrat main{padding:0 8px 16px}
-body.integrat header{display:none}
-body.integrat #cuco-prova,body.integrat #cuco-resguard{border-radius:20px;padding:14px;background:white;box-shadow:0 4px 14px #0f172a10}
+<style>
 /* Controls del Cuco amb els colors de Cardós 360 i contrast de text explícit. */
-body.integrat button:not(#cuco-sarro):not(.aux):not([data-mode]):not(.cuco-secundari){background:#26332d;color:#fff}
-body.integrat #cuco-joc button.cuco-secundari{background:#fff;color:#20362e;border:2px solid #26332d}
-body.integrat button:disabled:not(#cuco-sarro){opacity:1;cursor:default}
-body.integrat #cuco-modes button[aria-pressed=false]{background:#fff;color:#26332d}
-body.integrat #cuco-modes button[aria-pressed=true]{background:#26332d;color:#fff}
-body.integrat button:focus-visible{outline:3px solid #4ade80;outline-offset:2px}
-body.integrat:has(#cuco-mirar:not([hidden])) :is(#cuco-tipus,#cuco-nom,#cuco-header .progress-container,#cuco-header .equip-card){display:none}
-body.integrat:has(#cuco-mirar:not([hidden])) #cuco-visor{margin-top:0}
 
+body.integrat{background:#eef2f6;color:#222;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;font-size:var(--text-m);line-height:1.7}
+body.integrat main{max-width:1000px;padding:0 8px 8px}
+body.integrat header{display:none}
+body.integrat #cuco-prova{padding-bottom:18px}
+body.integrat #cuco-joc :is(h1,h2){font-size:var(--text-xl);letter-spacing:normal}
+body.integrat #cuco-joc :is(p,label,li){font-size:var(--text-m)}
+body.integrat #cuco-joc button:not(.radio-play),body.integrat #cuco-prova button:not(#cuco-sarro){font-size:var(--text-l);font-weight:800;border-radius:18px;min-height:110px;padding:20px 24px}
+body.integrat #cuco-joc button.cuco-secundari,body.integrat #cuco-prova button.aux{background:#fff;color:#26332d;border:2px solid #26332d}
+body.integrat #cuco-joc button:not(.radio-play):not(.cuco-secundari),body.integrat #cuco-prova button:not(.aux):not(#cuco-sarro){background:#26332d;color:#fff}
+body.integrat #cuco-modes button{min-width:0;padding:12px 4px;font-size:var(--text-s)}
+body.integrat #cuco-joc button.radio-play{margin:0}
+body.integrat #cuco-joc dialog{width:min(90%,700px);background:white;border-radius:28px;padding:50px 30px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+body.integrat #cuco-avis{color:#8d1712}
+#cuco-transmissio{margin-top:12px}
+#cuco-transmissio progress{width:100%;accent-color:#26332d}
 </style><div class="header" id="cuco-header" hidden>
 
     <div class="header-top">
@@ -345,7 +175,7 @@ body.integrat:has(#cuco-mirar:not([hidden])) #cuco-visor{margin-top:0}
  <small>En desactivar-la, només podràs obrir escenes amb dades de camp configurades. Les imatges, la ubicació i els angles no s’envien al servidor.</small>
  <button class="aux" id="cuco-netejar">Esborrar les marques de prova</button></details>
 </section>
-<section id="cuco-prova" hidden>
+<section id="cuco-prova" class="card" hidden>
  <h1 id="cuco-nom"></h1>
  <small id="cuco-tipus"></small>
  <div id="cuco-guia" hidden>
@@ -414,22 +244,22 @@ body.integrat:has(#cuco-mirar:not([hidden])) #cuco-visor{margin-top:0}
     border-radius: 12px; background: #e5f1e7; padding: 6px 12px;
   }
   #cuco-joc h1, #cuco-joc h2 { font-size: clamp(28px, 5vw, 50px); margin: 14px 0; }
-  #cuco-joc p, #cuco-joc li, #cuco-joc button {
+  #cuco-joc p, #cuco-joc li, #cuco-joc button:not(.radio-play) {
     font-size: clamp(18px, 3.5vw, 34px); line-height: 1.45;
   }
   #cuco-joc ol { list-style: none; margin-bottom: 20px; }
   #cuco-joc li { padding: 12px 4px; border-top: 1px solid #cedbd4; }
   #cuco-joc li[aria-current] { color: #185734; font-weight: 750; }
-  #cuco-joc button { width: 100%; min-height: 48px; padding: 14px; background: #26332d; color: white; }
+  #cuco-joc button:not(.radio-play) { width: 100%; min-height: 48px; padding: 14px; background: #26332d; color: white; }
   #cuco-joc .cuco-secundari { background: white; color: #20362e; border: 2px solid #26332d; margin-top: 10px; }
   #cuco-joc button:disabled{opacity:.55}
-  #cuco-joc button{border-radius:12px;margin:6px 0;cursor:pointer}
+  #cuco-joc button:not(.radio-play){border-radius:12px;margin:6px 0;cursor:pointer}
   #cuco-joc .full{background:#fcf1d6;color:#42331e;padding:18px;border:1px solid #c9ab73;border-radius:4px;box-shadow:0 3px 0 #dfd1b3;margin:14px 0}
   #cuco-joc .full p{font-family:Georgia,serif}
   #cuco-joc .segell{font:bold 12px monospace;letter-spacing:.11em;text-transform:uppercase;color:#844025}
   #cuco-joc p{margin:12px 0}
   #cuco-joc input{font-size:20px;max-width:100%;width:100%;box-sizing:border-box;padding:12px;border:1px solid #677c70;background:white;color:#183830;border-radius:8px}
-  #cuco-joc audio{width:100%}
+  #cuco-joc audio:not(.radio-panel audio){width:100%}
   #cuco-joc dialog{margin:auto;box-sizing:border-box;background:#fffaf0;color:#173b31;width:min(94vw,670px);max-height:90vh;border:none;border-radius:14px;padding:14px}
   #cuco-joc dialog::backdrop{background:#10281fe0}
   #cuco-paper{max-height:60vh;overflow:auto;text-align:left}
@@ -452,11 +282,15 @@ body.integrat:has(#cuco-mirar:not([hidden])) #cuco-visor{margin-top:0}
  </dialog>
 </section>
 <script>
+const CUCO_EXEC="https://script.google.com/macros/s/AKfycbxQEIQBk4pR08-NJ13BV64diBgPGQbtu6LXEocCoSkMI3ChQdz8gKEHZrgRGAsSw7zVmw/exec";
+function sessionStorageCodi(){
+  try{const x=JSON.parse(sessionStorage.getItem("cuco.partida"));return (Array.isArray(x)?x:x?.credencials)?.[0]||"";}catch{return "";}
+}
 function Cuco_jugar(d, enviar, localAR, connectat=false) {
   const el = n=>document.getElementById("cuco-"+n);
   const cfg=d.cuco.inici, ruta=d.cuco.ruta, trama=el("trama"), avis=el("avis");
   const clau="cuco.inici."+d.inici+"."+d.equip;
-  let ocupat=false, pendent, veu;
+  let ocupat=false, pendent, veu, senyalVisor, escenaTransmesa;
   const llegir=k=>{try{return localStorage.getItem(clau+k)}catch{return null}};
   const escriure=(k,x)=>{try{x===null?localStorage.removeItem(clau+k):localStorage.setItem(clau+k,x);return true}catch{return false}};
 
@@ -469,13 +303,16 @@ function Cuco_jugar(d, enviar, localAR, connectat=false) {
     contenidor.append(b);return b;
   }
   function atura(){
+    pausarCuco();
+    const parlant=!!veu;
     if(aturarTransmissio){aturarTransmissio();aturarTransmissio=null;}
-    if(veu){window.speechSynthesis.cancel();veu=null;}
+    if(parlant){window.speechSynthesis.cancel();veu=null;}
     el("audio")?.pause();
   }
   window.addEventListener("pagehide",atura);
+  window.addEventListener("cuco-sortir-visor",atura);
   function cap(text){
-    atura();trama.innerHTML=text;
+    atura();radiosCuco.length=0;trama.innerHTML=text;
     el("punts").textContent=d.cuco.punts+" / "+d.cuco.maxim+" punts";
     el("inventari").textContent="Inventari · "+(estat().inventari||[]).length;
     avis.textContent="";window.scrollTo(0,0);
@@ -486,16 +323,32 @@ function Cuco_jugar(d, enviar, localAR, connectat=false) {
     const guardat=escriure(".pendent",JSON.stringify(pendent));
     trama.querySelectorAll("button,input").forEach(b=>b.disabled=true);
     el("reintent").hidden=true;avis.textContent="Desant…";
+    if(accio==="transmetre")respostaVisor(null,"Desant la transmissió…",false);
     function error(){
       ocupat=false;
       avis.textContent=guardat?"Pendent de sincronitzar. Ho tornarem a provar quan recuperis la connexió.":"No s’ha desat. Mantén oberta aquesta pàgina i torna-ho a provar.";
       el("reintent").hidden=false;
+      if(accio==="transmetre")respostaVisor(null,avis.textContent,true);
     }
     try{enviar(accio,valor,r=>{
-      if(!r?.correcte){ocupat=false;pendent=null;escriure(".pendent",null);mostrar();avis.textContent=r?.missatge||"Revisa la partida.";return;}
+      if(!r?.correcte){ocupat=false;pendent=null;escriure(".pendent",null);mostrar();avis.textContent=r?.missatge||"Revisa la partida.";if(accio==="transmetre")respostaVisor(null,avis.textContent,false);return;}
       ocupat=false;pendent=null;escriure(".pendent",null);
+      const guany=r.cuco.punts-d.cuco.punts;
       d=r;mostrar();avis.textContent=d.pista||d.avisSync||"";
+      if(guany>0&&!d.final)avisPremi(guany);
+      if(accio==="transmetre")respostaVisor(d.avisSync?null:d,d.avisSync||"Transmissió confirmada",false);
     },error,id,rev)}catch{error()}
+  }
+  function avisPremi(guany){
+    if(!window.CardosMissio)return;
+    const t=document.createElement("template");t.innerHTML=CardosMissio.trim();
+    const modal=t.content.firstElementChild;
+    modal.querySelector("#missioMissatge").textContent="Repte completat";
+    const punts=modal.querySelector("#missioBonus");punts.textContent="+"+guany+" punts";punts.style.display="block";
+    modal.style.display="flex";
+    modal.setAttribute("role","status");
+    document.body.append(modal);
+    setTimeout(()=>modal.remove(),1300);
   }
   function reintent(){if(pendent&&!ocupat)desar(...pendent)}
   el("reintent").onclick=reintent;
@@ -548,7 +401,26 @@ function Cuco_jugar(d, enviar, localAR, connectat=false) {
   }
   function obrirEscena(id){
     atura();
-    localAR(id,mode=>desar("escena",{id,mode}));
+    localAR(id,(mode,host)=>{
+      senyalVisor=host||null;escenaTransmesa=id;
+      desar(host?"transmetre":"escena",{id,mode});
+    });
+  }
+  function respostaVisor(r,text,error){
+    if(!senyalVisor?.isConnected || document.getElementById("cuco-prova").hidden)return;
+    const host=senyalVisor;
+    host.replaceChildren();
+    const missatge=document.createElement("p");missatge.setAttribute("role","status");missatge.textContent=text;host.append(missatge);
+    if(error){
+      boto("reintentar-transmissio","Tornar a sincronitzar",reintent,true,host);
+    }else if(r){
+      if(escenaTransmesa==="visor_espot" && r.cuco.progres.avisEspot){
+        emissio("espot",ruta.respostaEspot,host);
+      }else if(r.cuco.progres.ordreEnviada){
+        emissio("estaon",ruta.respostaEstaon,host);
+        emissio("respostaTon",ruta.respostaTon,host);
+      }
+    }
   }
   function textJoc(text,classe){
     const p=document.createElement("p");
@@ -563,15 +435,57 @@ function Cuco_jugar(d, enviar, localAR, connectat=false) {
     u.lang="ca-ES";
     speechSynthesis.speak(u);
   }
-  function emissio(id,text){
-    textJoc(text,"full");
-    if(ruta.so[id]){
-      const audio=document.createElement("audio");
-      audio.id="cuco-audio";audio.controls=true;audio.src=ruta.so[id];
-      trama.append(audio);
-    }else if(window.speechSynthesis){
-      boto("escoltar-"+id,"Escoltar el senyal · veu de prova",()=>{atura();parlar(text);},true);
-    }
+  const radiosCuco=[];
+  function pausarCuco(excepte){
+    for(const r of radiosCuco)if(r!==excepte)r.audio.pause();
+  }
+  function emissio(id,text,host=trama){
+    const radio=document.createElement("div");
+    radio.className="ls-radio-host";
+    const transcripcio=document.createElement("details");
+    transcripcio.innerHTML="<summary>Llegir la transcripció</summary><p></p>";
+    transcripcio.lastElementChild.textContent=text;
+    host.append(radio,transcripcio);
+    const muntar=()=>{
+      if(!radio.isConnected)return;
+      if(!window.CardosRadio){
+        transcripcio.open=true;
+        return;
+      }
+      window.CardosRadio.crear(radio,ruta.so[id],
+        "https://cdn.jsdelivr.net/gh/360cardos-wq/cards360-assets@main/assets/radio-maquis-cards360.png",{
+          alSenseFitxer: r=>{
+            if(veu||r.panel.classList.contains("playing")){atura();r.panel.classList.remove("playing");r.boto.textContent="▶";return;}
+            atura();
+            if(id==="respostaTon"){
+              r.panel.classList.add("playing");r.boto.textContent="Ⅱ";
+              const mp3=ruta.so.acordio?new Audio(ruta.so.acordio):null;
+              const parar=mp3?()=>mp3.pause():notes([60,64,67,64,60,64,67,64,60],.28);
+              if(mp3)mp3.play().catch(()=>{});
+              const temps=setTimeout(()=>{
+                parar();r.panel.classList.remove("playing");r.boto.textContent="▶";
+                veu=null;
+                if(window.speechSynthesis){
+                  parlar(text);
+                  if(veu){r.panel.classList.add("playing");r.boto.textContent="Ⅱ";veu.onend=veu.onerror=()=>{r.panel.classList.remove("playing");r.boto.textContent="▶";veu=null;};}
+                }
+              },1800);
+              aturarTransmissio=()=>{clearTimeout(temps);parar();r.panel.classList.remove("playing");r.boto.textContent="▶";};
+              return;
+            }
+            parlar(text);
+            if(!veu){transcripcio.open=true;return;}
+            r.panel.classList.add("playing");r.boto.textContent="Ⅱ";
+            const parar=()=>{r.panel.classList.remove("playing");r.boto.textContent="▶";veu=null;};
+            veu.onend=veu.onerror=parar;
+            aturarTransmissio=parar;
+          },
+          alError:()=>{transcripcio.open=true;}
+        },{pausar:pausarCuco,actualitzar:()=>{},registrar:r=>radiosCuco.push(r)});
+    };
+    if(window.CardosRadio)muntar();
+    else window.addEventListener("load",muntar,{once:true});
+    if(document.readyState==="complete"&&!window.CardosRadio)transcripcio.open=true;
   }
   let contextSo, aturarTransmissio;
   function notes(sequencia,interval=.26){
@@ -603,31 +517,14 @@ function Cuco_jugar(d, enviar, localAR, connectat=false) {
     boto("radio",p.radio?"Tornar a la cabana de comunicacions":"Observar la cabana de comunicacions",()=>obrirEscena("barraca_comunicacions"),true);
     if(p.radio)emissio("ton",ruta.radioTon);
     if(p.escrivent && !p.campamentResolt){
-      textJoc("Compara l’ordre original i la còpia. Marca els tres camps que han canviat.");
-      const etiqueta=document.createElement("label");
-      etiqueta.htmlFor="cuco-superposicio";etiqueta.textContent="Superposició de l’ordre falsa";
-      const slider=document.createElement("input");
-      slider.id="cuco-superposicio";slider.type="range";slider.min=0;slider.max=100;slider.value=100;
-      trama.append(etiqueta,slider);
-      const copies=[];
-      ruta.ordre.forEach(fila=>{
-        const area=document.createElement("article");
-        area.className="full cuco-fila-comparacio";
-        const titol=document.createElement("strong"), original=document.createElement("span"), copia=document.createElement("span");
-        const paper=document.createElement("div");paper.className="cuco-capes";
-        titol.textContent=fila.nom;original.textContent=fila.original;copia.textContent=fila.copia;
-        const trobat=(p.diferencies||[]).includes(fila.id);
-        copia.className="cuco-copia";copyText(copia,slider.value);
-        paper.append(original,copia);area.append(titol,paper);
-        if(trobat){const prova=document.createElement("small");prova.textContent="Original: "+fila.original+" · Còpia: "+fila.copia;area.append(prova);}
-        trama.append(area);copies.push(copia);
-        boto("diferencia-"+fila.id,trobat?"Diferència trobada":"Marcar "+fila.nom.toLowerCase(),()=>desar("diferencia",fila.id),true,area).disabled=trobat;
-      });
-      function copyText(node,valor){node.style.opacity=valor/100;}
-      slider.oninput=()=>copies.forEach(copia=>copyText(copia,slider.value));
-      if((p.diferencies||[]).length===3 && p.radio){
-        textJoc("Qui ha falsificat l’ordre?");
-        for(const nom of ruta.escrivents)boto("identificar-"+ruta.escrivents.indexOf(nom),nom,()=>desar("identificar",nom),true);
+      boto("ordre-falsa","Llegir el document fals",()=>inventari("ordreFalsa"),true);
+      if(p.radio){
+        const etiqueta=document.createElement("label");
+        etiqueta.htmlFor="cuco-signatura";etiqueta.textContent="Qui signa el document fals?";
+        const resposta=document.createElement("input");
+        resposta.id="cuco-signatura";resposta.autocomplete="off";resposta.maxLength=80;
+        trama.append(etiqueta,resposta);
+        boto("comprovar-signatura","Comprovar la resposta",()=>desar("identificar",resposta.value));
       }
     }
     if(!p.campamentResolt)return;
@@ -650,65 +547,18 @@ function Cuco_jugar(d, enviar, localAR, connectat=false) {
     }
   }
 
-  function mantenir(id,etiqueta,accio){
-    const b=boto(id,etiqueta,()=>{});
-    const barra=document.createElement("progress");
-    const indicacio=document.createElement("small");
-    barra.max=5000;barra.value=0;barra.setAttribute("aria-label","Progrés de transmissió");
-    indicacio.textContent="Mantén el botó premut durant 5 segons.";
-    b.after(barra,indicacio);
-    let timer=null;
-    const aturar=()=>{
-      clearInterval(timer);timer=null;barra.value=0;
-      window.removeEventListener("blur",aturar);
-      document.removeEventListener("visibilitychange",aturar);
-    };
-    const comencar=()=>{
-      if(timer!==null||ocupat)return;
-      const inici=performance.now();
-      window.addEventListener("blur",aturar);
-      document.addEventListener("visibilitychange",aturar);
-      timer=setInterval(()=>{
-        if(document.hidden||!b.isConnected){aturar();return;}
-        barra.value=performance.now()-inici;
-        if(barra.value>=5000){aturar();desar(accio,"");}
-      },40);
-    };
-    b.onpointerdown=e=>{if(e.isPrimary&&e.button===0){b.setPointerCapture(e.pointerId);comencar();}};
-    b.onpointerup=b.onpointercancel=b.onlostpointercapture=b.onblur=aturar;
-    b.onkeydown=e=>{if(e.key===" "||e.key==="Enter"){e.preventDefault();if(!e.repeat)comencar();}};
-    b.onkeyup=e=>{if(e.key===" "||e.key==="Enter")aturar();};
-  }
-
   function mostrarForti(p){
     cap("<h2>03 · Fortí del Cuco</h2>");
     textJoc(ruta.contextForti);
     boto("perfil-cardos","Superposar el perfil de Cardós i localitzar Estaon",()=>obrirEscena("visor_estaon"));
-    if(p.estaon && !p.ordreEnviada)mantenir("ordre-enviar","Enviar l’ordre original núm. 27","ordre");
     if(!p.ordreEnviada)return;
     textJoc("Ordre confirmada · +25 punts");
     emissio("estaon",ruta.respostaEstaon);
-    textJoc(ruta.respostaTon,"full");
-    boto("rebut-ton","Escoltar la resposta d’en Ton",()=>{
-      atura();
-      const mp3=ruta.so.acordio?new Audio(ruta.so.acordio):null;
-      const pararAcordio=mp3?()=>mp3.pause():notes([60,64,67,64,60,64,67,64,60,64,67],.27);
-      if(mp3)mp3.play().catch(()=>{});
-      const t=setTimeout(()=>{
-        pararAcordio();
-        if(ruta.so.respostaTon){
-          const audio=new Audio(ruta.so.respostaTon);
-          aturarTransmissio=()=>audio.pause();
-          audio.play().catch(()=>{});
-        }else parlar(ruta.respostaTon);
-      },1800);
-      aturarTransmissio=()=>{clearTimeout(t);pararAcordio();};
-    },true);
+    emissio("respostaTon",ruta.respostaTon);
     const teAneu=(p.inventari||[]).includes("aneu");
     if(teAneu && !p.avisEspot){
       textJoc("Bonus opcional · 25 punts. La pista del fugitiu apunta a Espot.");
       boto("perfil-aneu","Superposar el perfil d’Àneu i localitzar Espot",()=>obrirEscena("visor_espot"),true);
-      if(p.espot)mantenir("avis-espot","Enviar l’avís a Espot","avisEspot");
     }else if(p.avisEspot){
       textJoc("Avís rebut · +25 punts");emissio("espot",ruta.respostaEspot);
     }else textJoc("Per localitzar Espot calia recuperar el perfil d’Àneu a Inici.");
@@ -727,6 +577,13 @@ function Cuco_jugar(d, enviar, localAR, connectat=false) {
     const durada=segons=>[Math.floor(segons/3600),Math.floor(segons/60)%60,segons%60].map(n=>String(n).padStart(2,"0")).join(":");
     if(Number.isFinite(d.temps))textJoc("Temps de partida · "+durada(d.temps));
     if(!connectat){textJoc("Resultat de demostració");return;}
+    const fi=new URL(CUCO_EXEC);
+    const codi=typeof connectat==="string"?connectat:sessionStorageCodi();
+    fi.search=new URLSearchParams({view:"final",codi});
+    const enllac=document.createElement("a");
+    enllac.className="boto";enllac.href=fi.href;enllac.textContent="Obrir els resultats i el llibre de visites";
+    trama.append(enllac);
+    if(codi)location.replace(fi.href);
     const files=d.cuco.ranking||[];
     if(!files.length){textJoc("Rànquing pendent de carregar.");return;}
     const taula=document.createElement("table");
@@ -847,14 +704,6 @@ const CUCO_RUTA = {
   puntsPrincipal: CUCO_CONFIG.puntsPrincipal,
   bonusCampament: CUCO_CONFIG.parades[1].bonus,
   bonusForti: CUCO_CONFIG.parades[2].bonus,
-  ordre: [
-    {id:"numero",nom:"Número",original:"27",copia:"27"},
-    {id:"soldats",nom:"Soldats autoritzats",original:"Dos soldats",copia:"Tota la tropa"},
-    {id:"hora",nom:"Hora de baixada",original:"Abans de les sis",copia:"Immediatament"},
-    {id:"desti",nom:"Destinació",original:"La vall",copia:"La vall"},
-    {id:"firma",nom:"Signatura",original:"Roser",copia:"Pere Rius"}
-  ],
-  escrivents:["Pere Rius","Miquel Vidal","Joan Soler"],
   falsificador:"Pere Rius",
   melodies:[[72,76,74,72],[72,74,76,72],[76,72,74,72]],
   melodia:1,
@@ -883,24 +732,28 @@ function Cuco_resoldreRuta_(d, accio, valor, cfg) {
     barraca_comunicacions: [2, "radio"], visor_estaon: [3, "estaon"],
     visor_espot: [3, "espot"]
   };
-  if (accio === "escena") {
+  if (accio === "escena" || accio === "transmetre") {
     const escena = Object.hasOwn(escenes, valor?.id) && escenes[valor.id];
     comprovar(escena && escena[0] === d.missio.id &&
       ["FULL","BOIRA","MANUAL"].includes(valor.mode), "Escena no disponible.");
     if (valor.id !== "trinxera" && escena[0] === 2) comprovar(p.trinxera, "Visita primer la trinxera.");
     if (valor.id === "visor_espot") comprovar(p.ordreEnviada && (p.inventari||[]).includes("aneu"), "Falta el perfil d’Àneu o la confirmació d’Estaon.");
+    if (accio==="transmetre") comprovar(valor.id==="visor_estaon" || valor.id==="visor_espot","Transmissió no disponible.");
     p[escena[1]]=true;
+    if (accio==="transmetre") {
+      if(valor.id==="visor_estaon")premi("ordreEnviada",cfg.puntsPrincipal);
+      else premi("avisEspot",cfg.bonusForti);
+    }
     p.modesCuco={...p.modesCuco,[valor.id]:valor.mode};
     if (valor.id==="barraca_escrivent") p.inventari=[...new Set([...(p.inventari||[]),"ordreFalsa"])];
     return;
   }
   if (d.missio.id===2) {
-    if (accio==="diferencia" && p.escrivent) {
-      const fila=cfg.ordre.find(x=>x.id===valor);
-      if (!fila || fila.original===fila.copia) {d.pista="Aquest camp coincideix. Prova’n un altre.";return;}
-      p.diferencies=[...new Set([...(p.diferencies||[]),valor])];
-    } else if (accio==="identificar" && (p.diferencies||[]).length===3 && p.radio) {
-      if(valor!==cfg.falsificador){d.pista="Revisa qui ha signat la còpia. Pots tornar-ho a provar.";return;}
+    if (accio==="identificar" && p.escrivent && p.radio) {
+      if(String(valor).trim().toLocaleLowerCase("ca")!==cfg.falsificador.toLocaleLowerCase("ca")){
+        d.pista="Revisa qui ha signat el document fals. Pots tornar-ho a provar.";
+        return;
+      }
       premi("campamentResolt",cfg.puntsPrincipal);
     } else if (accio==="melodia" && p.campamentResolt) {
       if (valor!==cfg.melodia){d.pista="Torna a escoltar el xiulet del sentinella.";return;}
@@ -1241,6 +1094,29 @@ function dibuixarEsferaCampirme() {
       if(sessio===id){parar();el("visor").hidden=true;}
     },perfil?1800:350);
   }
+  const controlsTrans=document.createElement("div");
+  controlsTrans.id="cuco-transmissio";controlsTrans.hidden=true;
+  controlsTrans.innerHTML='<button type="button"></button><progress max="5000" value="0" aria-label="Progrés de transmissió"></progress>';
+  const respostaTrans=document.createElement("div");
+  respostaTrans.id="cuco-resposta-trans";
+  el("visor").after(controlsTrans,respostaTrans);
+  const teclaTrans=controlsTrans.firstElementChild, barraTrans=controlsTrans.lastElementChild;
+  const cerclePerfil=document.createElement("strong");
+  let iniciTrans=null;
+  function habilitarTrans(estat){
+    controlsTrans.hidden=!estat;
+    if(!estat){iniciTrans=null;barraTrans.value=0;cerclePerfil.remove();}
+    else if(!cerclePerfil.isConnected)sarro.append(cerclePerfil);
+  }
+  teclaTrans.onpointerdown=e=>{
+    if(e.isPrimary&&e.button===0){teclaTrans.setPointerCapture(e.pointerId);iniciTrans=performance.now();}
+  };
+  teclaTrans.onkeydown=e=>{
+    if(e.key===" "||e.key==="Enter"){e.preventDefault();if(!e.repeat)iniciTrans=performance.now();}
+  };
+  function deixarTrans(){iniciTrans=null;barraTrans.value=0;}
+  teclaTrans.onpointerup=teclaTrans.onpointercancel=teclaTrans.onlostpointercapture=teclaTrans.onblur=deixarTrans;
+  teclaTrans.onkeyup=deixarTrans;
   function pintar(){
     const ara=Date.now();
     if(final) return;
@@ -1254,6 +1130,7 @@ function dibuixarEsferaCampirme() {
     if(el("detall").open) informe();
     const espera=perfil?config.esperaPerfil:config.espera;
     if (rumb===null || ara-salt<1200 || errorObjecte || (mode==="FULL" && (video.readyState<2 || video.paused))){
+      habilitarTrans(false);
       sarro.hidden=fletxa.hidden=true;
       iniciFocus=null;
       estat(errorObjecte || (ara-salt<1200?"Si el rumb salta, dibuixa un 8 amb el mòbil.":rumb===null?sensor:"Esperant la càmera…"));
@@ -1272,12 +1149,27 @@ function dibuixarEsferaCampirme() {
     else if(iniciFocus===null) iniciFocus=ara;
     const enfocat=centrat && ara-iniciFocus>=espera;
     sarro.disabled=!enfocat;
-    if(enfocat && perfil) return completar();
+    if(perfil && retorn){
+      habilitarTrans(enfocat);
+      if(enfocat){
+        teclaTrans.textContent=idEscena==="visor_estaon"?"Enviar l’ordre original núm. 27 · 5 s":"Enviar l’avís a Espot · 5 s";
+        estat("Mantén el perfil alineat i prem el botó durant cinc segons.");
+        if(iniciTrans!==null){
+          barraTrans.value=performance.now()-iniciTrans;
+          if(barraTrans.value>=5000){
+            const fn=retorn,m=mode;final=true;
+            controlsTrans.hidden=true;deixarTrans();fn(m,respostaTrans);
+          }
+        }
+        return;
+      }
+    }else if(enfocat && perfil)return completar();
     estat(!visible?"Segueix la fletxa.":!centrat?"Centra "+(perfil?"el perfil.":"l’objecte."):!enfocat?"Mantén l’enquadrament…":"Toca l’objecte per descobrir-lo.");
   }
   sarro.onclick=()=>{if(!final){pintar();if(!sarro.disabled&&!sarro.hidden) completar();}};
   function parar(){
     sessio++; clearInterval(timer);
+    habilitarTrans(false);
     if(gps!==null){navigator.geolocation.clearWatch(gps);gps=null;}
     window.removeEventListener("deviceorientationabsolute",orientar);
     window.removeEventListener("deviceorientation",orientar);
@@ -1534,6 +1426,9 @@ function dibuixarEsferaCampirme() {
     etiqueta.textContent=camp?"01 · INICI":"DEMO · INICI";
     el("inici").hidden=el("detall").hidden=true;
     function tornar(){
+      window.dispatchEvent(new Event("cuco-sortir-visor"));
+      if(window.speechSynthesis)window.speechSynthesis.cancel();
+      respostaTrans.replaceChildren();
       parar();pas="";el("prova").hidden=true;fase.hidden=false;retorn=null;
       window.scrollTo(0,0);
     }
@@ -1546,11 +1441,39 @@ function dibuixarEsferaCampirme() {
       el("stop").textContent=camp?"Tornar a la partida":"Tornar a Inici";
       el("stop").onclick=camp?()=>{parar();window.close();el("prova").hidden=true;el("resguard").hidden=false;el("resguard").textContent="Torna a la pestanya de la partida."}:tornar;
     }
-    if(camp||integrat){
+    function mostrarCapcalera(d){
+      partida=d;
+      const estat=document.getElementById("equip");
+      estat.textContent=d.equip;
+      document.getElementById("activitatNom").textContent="El Secret del Cuco";
+      document.getElementById("activitatIcona").textContent="🧭";
+      document.getElementById("progressText").textContent=d.missio.id+" / "+(d.totalMissions||3);
+      document.getElementById("progressFill").style.width=(100*d.missio.id/(d.totalMissions||3))+"%";
+    }
+    function prepararCapcalera(){
       document.body.classList.add("integrat");
-      el("header").hidden=false;
-      let partida=null,rellotge,ancoraTemps=null;
-      function actualitzarCronometre(){
+      document.getElementById("cuco-estils-cardos").media="all";
+      const cap=el("header");
+      cap.hidden=false;
+      function aplicar(){
+        if(window.CardosCapcalera){
+          const plantilla=document.createElement("template");
+          plantilla.innerHTML=window.CardosCapcalera.trim();
+          cap.replaceChildren(...plantilla.content.firstElementChild.childNodes);
+          if(partida){mostrarCapcalera(partida);actualitzarCronometre();}
+        }
+        if(window.CardosRadio){
+          const css=document.createElement("style");css.textContent=CardosRadio.estil;document.head.append(css);
+        }
+      }
+      if(document.readyState==="complete")aplicar();
+      else window.addEventListener("load",aplicar,{once:true});
+    }
+    let partida=null,rellotge,ancoraTemps=null;
+    if(camp||integrat){
+      prepararCapcalera();
+    }
+    function actualitzarCronometre(){
 
     if(
         !partida ||
@@ -1606,6 +1529,7 @@ function format2(valor) {
 
 }
       const campId=n=>document.getElementById(n);
+    if(camp||integrat){
       // Mateix desplegament i protocol de sincronització que Campirme.
       if(integrat){
         const api="https://script.google.com/macros/s/AKfycbxQEIQBk4pR08-NJ13BV64diBgPGQbtu6LXEocCoSkMI3ChQdz8gKEHZrgRGAsSw7zVmw/exec";
@@ -1653,9 +1577,7 @@ function format2(valor) {
             equipSessio=d.equip;
             try{sessionStorage.setItem(clauSessio,JSON.stringify({credencials,equip:equipSessio}))}catch{}
           }
-          campId("equip").textContent=d.equip;
-          campId("progressText").textContent=d.missio.id+" / "+d.totalMissions;
-          campId("progressFill").style.width=(100*d.missio.id/d.totalMissions)+"%";
+          mostrarCapcalera(d);
           actualitzarCronometre();
         }
         function avis(text){
@@ -1685,7 +1607,7 @@ function format2(valor) {
                 ok({correcte:false,missatge:r.error==="SESSIO"?"Torna a entrar des de Cardós 360.":"No s’ha pogut aplicar l’acció ("+r.error+")."});
               }
             },ko);
-          },(id,fn)=>buscar(id,m=>{tornar();fn(m)},partida),true);
+          },(id,fn)=>buscar(id,(m,host)=>{if(!host)tornar();fn(m,host)},partida),credencials[0]);
         }
         carregar();
         return;
@@ -1728,18 +1650,20 @@ function format2(valor) {
       try{const x=JSON.parse(localStorage.getItem(k));if(x?.cuco?.progres&&x.missio)joc=x}catch{}
       joc.cuco.inici=configPartida.inici;
       joc.cuco.ruta=CUCO_RUTA;
+      prepararCapcalera();
+      mostrarCapcalera(joc);
       fase.hidden=false;
       if(mostraRuta)el("reset").insertAdjacentHTML("beforebegin","<small>La demostració comença al campament amb els documents d’Inici i 35 punts de mostra.</small>");
       Cuco_jugar(joc,(accio,valor,ok)=>{
         const nou=JSON.parse(JSON.stringify(joc));delete nou.pista;
         try{
-          if(["escena","diferencia","identificar","melodia","forti","ordre","avisEspot","finalCuco"].includes(accio))Cuco_resoldreRuta_(nou,accio,valor,CUCO_RUTA);
+          if(["escena","transmetre","identificar","melodia","forti","ordre","avisEspot","finalCuco"].includes(accio))Cuco_resoldreRuta_(nou,accio,valor,CUCO_RUTA);
           else Cuco_resoldreInici_(nou,accio,valor,!!joc.cuco.progres.pa);
         }catch(e){ok({correcte:false,missatge:e.message});return;}
-        joc=nou;
+        joc=nou;mostrarCapcalera(joc);
         try{localStorage.setItem(k,JSON.stringify(joc))}catch{}
         ok(joc);
-      },(id,fn)=>buscar(id,m=>{tornar();fn(m)},joc));
+      },(id,fn)=>buscar(id,(m,host)=>{if(!host)tornar();fn(m,host)},joc));
       el("reset").insertAdjacentHTML("beforebegin","<small>Prova local · Els punts només es desen en aquest navegador.</small>");
       el("reset").onclick=()=>{try{localStorage.removeItem(k);localStorage.removeItem("cuco.inici."+(mostraRuta?"demo45.Demostració":"demo3.local")+".pendent")}catch{}location.reload()};
     }
