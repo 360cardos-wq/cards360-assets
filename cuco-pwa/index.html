@@ -91,7 +91,12 @@ body.integrat #cuco-joc button.radio-play{margin:0}
 body.integrat #cuco-joc dialog{width:min(90%,700px);background:white;border-radius:28px;padding:50px 30px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
 body.integrat #cuco-avis{color:#8d1712}
 #cuco-transmissio{margin-top:12px}
-#cuco-transmissio progress{width:100%;accent-color:#26332d}
+#cuco-transmissio button{position:relative;touch-action:none;user-select:none;-webkit-touch-callout:none}
+.cuco-contorn-transmissio{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.cuco-contorn-transmissio rect{fill:none;stroke:#4ade80;stroke-width:4;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100}
+.cuco-opcions{border:0;padding:0;min-width:0;margin:16px 0}
+.cuco-opcions legend{font-weight:800;font-size:var(--text-m,1.15rem)}
+
 </style><div class="header" id="cuco-header" hidden>
 
     <div class="header-top">
@@ -414,8 +419,12 @@ function Cuco_jugar(d, enviar, localAR, connectat=false) {
     if(error){
       boto("reintentar-transmissio","Tornar a sincronitzar",reintent,true,host);
     }else if(r){
+      const continuar=el("stop");
+      continuar.textContent=escenaTransmesa==="visor_espot"?"Continuar al desenllaç":"Continuar la missió";
       if(escenaTransmesa==="visor_espot" && r.cuco.progres.avisEspot){
         emissio("espot",ruta.respostaEspot,host);
+        const tancarVisor=continuar.onclick;
+        continuar.onclick=()=>{tancarVisor();desar("finalCuco","");};
       }else if(r.cuco.progres.ordreEnviada){
         emissio("estaon",ruta.respostaEstaon,host);
         emissio("respostaTon",ruta.respostaTon,host);
@@ -519,12 +528,15 @@ function Cuco_jugar(d, enviar, localAR, connectat=false) {
     if(p.escrivent && !p.campamentResolt){
       boto("ordre-falsa","Llegir el document fals",()=>inventari("ordreFalsa"),true);
       if(p.radio){
-        const etiqueta=document.createElement("label");
-        etiqueta.htmlFor="cuco-signatura";etiqueta.textContent="Qui signa el document fals?";
-        const resposta=document.createElement("input");
-        resposta.id="cuco-signatura";resposta.autocomplete="off";resposta.maxLength=80;
-        trama.append(etiqueta,resposta);
-        boto("comprovar-signatura","Comprovar la resposta",()=>desar("identificar",resposta.value));
+        const opcions=document.createElement("fieldset");
+        opcions.className="cuco-opcions";
+        const pregunta=document.createElement("legend");
+        pregunta.textContent="Qui signa el document fals?";
+        opcions.append(pregunta);
+        trama.append(opcions);
+        ["Miquel Vidal","Pere Rius","Joan Soler"].forEach((nom,i)=>{
+          boto("signatura-"+i,nom,()=>desar("identificar",nom),true,opcions);
+        });
       }
     }
     if(!p.campamentResolt)return;
@@ -1096,16 +1108,26 @@ function dibuixarEsferaCampirme() {
   }
   const controlsTrans=document.createElement("div");
   controlsTrans.id="cuco-transmissio";controlsTrans.hidden=true;
-  controlsTrans.innerHTML='<button type="button"></button><progress max="5000" value="0" aria-label="Progrés de transmissió"></progress>';
+  controlsTrans.innerHTML='<button type="button"><span></span><svg class="cuco-contorn-transmissio" aria-hidden="true"><rect pathLength="100" rx="16"></rect></svg></button>';
   const respostaTrans=document.createElement("div");
   respostaTrans.id="cuco-resposta-trans";
   el("visor").after(controlsTrans,respostaTrans);
-  const teclaTrans=controlsTrans.firstElementChild, barraTrans=controlsTrans.lastElementChild;
+  const teclaTrans=controlsTrans.firstElementChild;
+  const contornTrans=teclaTrans.querySelector("rect");
+  const etiquetaTrans=teclaTrans.querySelector("span");
+  function actualitzarContorn(temps){
+    const mida=teclaTrans.getBoundingClientRect();
+    contornTrans.setAttribute("x","2");
+    contornTrans.setAttribute("y","2");
+    contornTrans.setAttribute("width",Math.max(0,mida.width-4));
+    contornTrans.setAttribute("height",Math.max(0,mida.height-4));
+    contornTrans.style.strokeDashoffset=100-Math.min(100,temps/50);
+  }
   const cerclePerfil=document.createElement("strong");
   let iniciTrans=null;
   function habilitarTrans(estat){
     controlsTrans.hidden=!estat;
-    if(!estat){iniciTrans=null;barraTrans.value=0;cerclePerfil.remove();}
+    if(!estat){iniciTrans=null;actualitzarContorn(0);cerclePerfil.remove();}
     else if(!cerclePerfil.isConnected)sarro.append(cerclePerfil);
   }
   teclaTrans.onpointerdown=e=>{
@@ -1114,7 +1136,7 @@ function dibuixarEsferaCampirme() {
   teclaTrans.onkeydown=e=>{
     if(e.key===" "||e.key==="Enter"){e.preventDefault();if(!e.repeat)iniciTrans=performance.now();}
   };
-  function deixarTrans(){iniciTrans=null;barraTrans.value=0;}
+  function deixarTrans(){iniciTrans=null;actualitzarContorn(0);}
   teclaTrans.onpointerup=teclaTrans.onpointercancel=teclaTrans.onlostpointercapture=teclaTrans.onblur=deixarTrans;
   teclaTrans.onkeyup=deixarTrans;
   function pintar(){
@@ -1152,11 +1174,12 @@ function dibuixarEsferaCampirme() {
     if(perfil && retorn){
       habilitarTrans(enfocat);
       if(enfocat){
-        teclaTrans.textContent=idEscena==="visor_estaon"?"Enviar l’ordre original núm. 27 · 5 s":"Enviar l’avís a Espot · 5 s";
+        etiquetaTrans.textContent=idEscena==="visor_estaon"?"Enviar l’ordre original núm. 27 · 5 s":"Enviar l’avís a Espot · 5 s";
         estat("Mantén el perfil alineat i prem el botó durant cinc segons.");
         if(iniciTrans!==null){
-          barraTrans.value=performance.now()-iniciTrans;
-          if(barraTrans.value>=5000){
+          const temps=performance.now()-iniciTrans;
+          actualitzarContorn(temps);
+          if(temps>=5000){
             const fn=retorn,m=mode;final=true;
             controlsTrans.hidden=true;deixarTrans();fn(m,respostaTrans);
           }
@@ -1438,7 +1461,7 @@ function dibuixarEsferaCampirme() {
       const perfilDoc=id==="visor_estaon"?"cardos":"aneu";
       if(id.startsWith("visor_"))config.escenes[id].perfilLinia=dades?.cuco?.inici?.documents?.[perfilDoc]?.linia;
       retorn=fn;triar(id);
-      el("stop").textContent=camp?"Tornar a la partida":"Tornar a Inici";
+      el("stop").textContent=camp?"Tornar a la partida":id==="sarro"?"Tornar a Inici":id.startsWith("visor_")?"Tornar al fortí":"Tornar al campament";
       el("stop").onclick=camp?()=>{parar();window.close();el("prova").hidden=true;el("resguard").hidden=false;el("resguard").textContent="Torna a la pestanya de la partida."}:tornar;
     }
     function mostrarCapcalera(d){
