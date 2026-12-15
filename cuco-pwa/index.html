@@ -90,6 +90,33 @@ body.integrat #cuco-modes button{min-width:0;padding:12px 4px;font-size:var(--te
 body.integrat #cuco-joc button.radio-play{margin:0}
 body.integrat #cuco-joc dialog{width:min(90%,700px);background:white;border-radius:28px;padding:50px 30px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
 body.integrat #cuco-avis{color:#8d1712}
+/* El Cuco conserva els components de Campirme i ajusta l'escala al mòbil. */
+@media(max-width:600px){
+  body.integrat{
+    --text-xs:13px;
+    --text-s:15px;
+    --text-m:17px;
+    --text-l:18px;
+    --text-xl:clamp(20px,5.5vw,25px);
+    --text-xxl:clamp(24px,6.5vw,30px);
+    --text-timer:clamp(16px,4.7vw,21px);
+    line-height:1.45;
+  }
+  #cuco-header .header-top{
+    display:grid;
+    grid-template-columns:26px minmax(0,1fr) max-content;
+    gap:8px;
+  }
+  #cuco-header .activitat-icona{width:26px;height:30px;font-size:23px}
+  #cuco-header .activitat-nom{line-height:1.15;overflow-wrap:normal}
+  #cuco-header .cronometre{white-space:nowrap;font-variant-numeric:tabular-nums}
+  #cuco-header .equip-card{overflow-wrap:anywhere}
+  body.integrat #cuco-joc button:not(.radio-play),
+  body.integrat #cuco-prova button:not(#cuco-sarro){min-height:48px;padding:12px 14px}
+  body.integrat #cuco-modes button{padding:10px 4px}
+  body.integrat #cuco-joc dialog{padding:18px}
+}
+
 #cuco-transmissio{margin-top:12px}
 #cuco-transmissio button{position:relative;touch-action:none;user-select:none;-webkit-touch-callout:none}
 .cuco-contorn-transmissio{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
