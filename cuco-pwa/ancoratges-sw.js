@@ -1,6 +1,6 @@
 "use strict";
 // L'àmbit de registre és la pàgina de camp. El joc públic queda fora.
-const versio="cardos-ancoratges-v1";
+const versio="cardos-ancoratges-v2";
 const pagina=new URL("ancoratges.html",self.location.href);
 self.addEventListener("install",event=>{
   event.waitUntil(caches.open(versio).then(cache=>cache.add(new Request(pagina,{cache:"reload"}))).then(()=>self.skipWaiting()));

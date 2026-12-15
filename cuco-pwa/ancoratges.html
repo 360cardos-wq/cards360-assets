@@ -50,6 +50,7 @@ button.sec{background:#fff;color:#26332d}button:disabled{opacity:.55}
     <div id="visor" class="marc"><video id="video" playsinline muted></video><span class="marca" aria-hidden="true">+</span></div>
     <p id="lectures">Esperant els sensors…</p>
     <button type="button" id="captura" disabled>Fer foto i desar</button>
+    <button type="button" id="refrescar-gps" class="sec" hidden>Actualitzar el GPS</button>
     <button type="button" id="aturar" class="sec">Tancar la càmera</button>
   </div>
   <p id="qualitat"></p>
@@ -118,7 +119,7 @@ function estima(observacions){
 }
 
 let db,fitxes=[],actual=null,flux=null,gps=null,fix=null;
-let orientacions=[],ronda=0,interval,urls=[],ocupat=false;
+let orientacions=[],ronda=0,interval,urls=[],ocupat=false,lecturaGpsPendent=false;
 const uuid=()=>crypto.randomUUID();
 const estat=text=>{el("estat").textContent=text;};
 const distanciaGps=(a,b)=>Math.hypot(
@@ -308,23 +309,29 @@ function candidat(ara){
   const {latitude:lat,longitude:lon,accuracy:precisio,altitude:altitud,altitudeAccuracy:precisioAltitud}=fix.coords;
   if(![lat,lon,precisio].every(Number.isFinite))return {avis:"Esperant una posició GPS vàlida."};
   const pos={lat,lon,precisio,altitud,precisioAltitud,horaGPS:new Date(fix.timestamp).toISOString()};
-  if(actual.observacions.some(o=>distanciaGps(pos,o)<Math.max(3,precisio,o.precisio))){
-    return {avis:"Mou-te a un altre punt prou separat i torna a apuntar al mateix lloc."};
-  }
+  // Una separació petita afecta el càlcul, però la dada i la foto es poden desar.
+  const propera=actual.observacions.some(o=>distanciaGps(pos,o)<Math.max(3,precisio,o.precisio));
+  const distancies=actual.observacions.map(o=>distanciaGps(pos,o));
+  const distancia=distancies.length?Math.min(...distancies):null;
+  const avisSeparacio=propera
+    ? "El GPS et situa a "+Math.round(distancia)+" m de la captura més propera. Pots desar la foto, però per calcular el punt és millor separar-te més."
+    : "";
   const orientacio=orientacioEstable(orientacions,ara);
   if(!orientacio)return {avis:"Mantén el mòbil dret i quiet, apuntant a la mateixa referència amb la creu."};
   if(!el("video").videoWidth||el("video").readyState<2)return {avis:"Esperant la imatge de la càmera."};
-  return {mesura:{...pos,...orientacio}};
+  return {mesura:{...pos,...orientacio,avisSeparacioGPS:propera},avisSeparacio};
 }
 function actualitza(){
   if(!actual)return;
   const c=candidat(Date.now());
-  const text=c.avis||"A punt. Mantén la creu sobre la referència i fes la foto.";
+  const text=c.avis||c.avisSeparacio||"A punt. Mantén la creu sobre la referència i fes la foto.";
   if(el("lectures").textContent!==text)el("lectures").textContent=text;
   el("captura").disabled=ocupat||!c.mesura||actual.observacions.length>=3;
+  el("refrescar-gps").hidden=!!fix&&Date.now()-fix.timestamp<=10000;
+  el("refrescar-gps").disabled=lecturaGpsPendent;
 }
 function atura(){
-  ronda++;clearInterval(interval);
+  ronda++;clearInterval(interval);lecturaGpsPendent=false;
   if(gps!==null){navigator.geolocation.clearWatch(gps);gps=null;}
   window.removeEventListener("deviceorientationabsolute",orienta);window.removeEventListener("deviceorientation",orienta);
   flux?.getTracks().forEach(t=>t.stop());flux=null;el("video").srcObject=null;fix=null;orientacions=[];
@@ -358,6 +365,25 @@ el("activar").onclick=async()=>{
     el("video").srcObject=flux;await el("video").play();
   }catch(e){if(id===ronda){atura();estat(e.message||"No s’han pogut activar els sensors.");}}
 };
+el("refrescar-gps").onclick=()=>{
+  if(lecturaGpsPendent||gps===null)return;
+  lecturaGpsPendent=true;
+  const id=ronda;
+  estat("Demanant una posició GPS nova…");
+  actualitza();
+  navigator.geolocation.getCurrentPosition(v=>{
+    if(id!==ronda)return;
+    lecturaGpsPendent=false;
+    if(!fix||v.timestamp>=fix.timestamp)fix=v;
+    estat("Posició GPS actualitzada.");
+    actualitza();
+  },e=>{
+    if(id!==ronda)return;
+    lecturaGpsPendent=false;
+    estat("No s’ha pogut actualitzar el GPS. "+e.message);
+    actualitza();
+  },{enableHighAccuracy:true,maximumAge:0,timeout:18000});
+};
 el("aturar").onclick=atura;
 window.addEventListener("pagehide",atura);
 document.addEventListener("visibilitychange",()=>{if(document.hidden)atura();});
@@ -381,7 +407,7 @@ el("captura").onclick=async()=>{
     mostraFitxa();
     if(nova.observacions.length===3){
       atura();estat("Il·lusió completada i desada al mòbil.");
-    }else estat("Captura desada. Mou-te de costat i apunta al mateix lloc.");
+    }else estat(c.avisSeparacio?"Captura desada amb poca separació GPS. Busca més distància per a la següent.":"Captura desada. Mou-te de costat i apunta al mateix lloc.");
   }catch(e){estat(e.message||"No s’ha desat la captura. Torna-ho a provar.");}
   finally{ocupat=false;if(flux)actualitza();}
 };
