@@ -243,7 +243,13 @@ body.integrat{background:#eef2f6;font-family:-apple-system,BlinkMacSystemFont,"S
 body.integrat main{padding:0 8px 16px}
 body.integrat header{display:none}
 body.integrat #cuco-prova,body.integrat #cuco-resguard{border-radius:20px;padding:14px;background:white;box-shadow:0 4px 14px #0f172a10}
-body.integrat button:not(#cuco-sarro):not(.aux):not([data-mode]){background:#26332d}
+/* Controls del Cuco amb els colors de Cardós 360 i contrast de text explícit. */
+body.integrat button:not(#cuco-sarro):not(.aux):not([data-mode]):not(.cuco-secundari){background:#26332d;color:#fff}
+body.integrat #cuco-joc button.cuco-secundari{background:#fff;color:#20362e;border:2px solid #26332d}
+body.integrat button:disabled:not(#cuco-sarro){opacity:1;cursor:default}
+body.integrat #cuco-modes button[aria-pressed=false]{background:#fff;color:#26332d}
+body.integrat #cuco-modes button[aria-pressed=true]{background:#26332d;color:#fff}
+body.integrat button:focus-visible{outline:3px solid #4ade80;outline-offset:2px}
 body.integrat:has(#cuco-mirar:not([hidden])) :is(#cuco-tipus,#cuco-nom,#cuco-header .progress-container,#cuco-header .equip-card){display:none}
 body.integrat:has(#cuco-mirar:not([hidden])) #cuco-visor{margin-top:0}
 
@@ -1126,7 +1132,7 @@ function dibuixarEsferaCampirme() {
     if(camp||integrat){
       document.body.classList.add("integrat");
       el("header").hidden=false;
-      let partida=null,rellotge;
+      let partida=null,rellotge,ancoraTemps=null;
       function actualitzarCronometre(){
 
     if(
@@ -1139,12 +1145,11 @@ function dibuixarEsferaCampirme() {
     const inici =
         new Date(partida.inici).getTime();
 
-    const ara =
-        Date.now();
+    const ara = ancoraTemps ? ancoraTemps.servidor + performance.now() - ancoraTemps.local : Date.now();
 
     let segons =
         Math.floor(
-            (ara - inici) / 1000
+            Math.max(0, ara - inici) / 1000
         );
 
     const hores =
@@ -1189,15 +1194,18 @@ function format2(valor) {
         const api="https://script.google.com/macros/s/AKfycbxQEIQBk4pR08-NJ13BV64diBgPGQbtu6LXEocCoSkMI3ChQdz8gKEHZrgRGAsSw7zVmw/exec";
         const clauSessio="cuco.partida";
         const caixa=el("resguard");
-        let credencials;
+        let credencials, equipSessio="";
         if(params.has("codi") && params.has("inici")){
           credencials=[params.get("codi"),params.get("inici")];
-          try{
-            sessionStorage.setItem(clauSessio,JSON.stringify(credencials));
-            history.replaceState(null,"",location.pathname+location.search);
-          }catch{}
+          equipSessio=params.get("equip")||"";
+          try{sessionStorage.setItem(clauSessio,JSON.stringify({credencials,equip:equipSessio}))}catch{}
+          history.replaceState(null,"",location.pathname+location.search);
         }else{
-          try{credencials=JSON.parse(sessionStorage.getItem(clauSessio))}catch{}
+          try{
+            const sessio=JSON.parse(sessionStorage.getItem(clauSessio));
+            credencials=Array.isArray(sessio)?sessio:sessio?.credencials;
+            equipSessio=sessio?.equip||"";
+          }catch{}
         }
         async function crida(fn,args){
           // Reintentem amb exactament el mateix cos i el mateix ID.
@@ -1222,6 +1230,12 @@ function format2(valor) {
         }
         function capcalera(d){
           partida=d;
+          const servidor=Date.parse(d.horaServidor);
+          if(Number.isFinite(servidor))ancoraTemps={servidor,local:performance.now()};
+          if(d.equip!==equipSessio){
+            equipSessio=d.equip;
+            try{sessionStorage.setItem(clauSessio,JSON.stringify({credencials,equip:equipSessio}))}catch{}
+          }
           campId("equip").textContent=d.equip;
           campId("progressText").textContent=d.missio.id+" / "+d.totalMissions;
           campId("progressFill").style.width=(100*d.missio.id/d.totalMissions)+"%";
