@@ -2,7 +2,7 @@
 
 // L’àmbit del registre és ancoratges.html. El joc i la resta d’activitats queden fora.
 const prefix="cardos-ancoratges-v";
-const versio=4;
+const versio=5;
 const nomCache=prefix+versio;
 const pagina=new URL("ancoratges.html",self.location.href);
 const estil=new URL("../campirme-pwa/styles.css",pagina);

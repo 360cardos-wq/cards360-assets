@@ -27,6 +27,8 @@
     .camp .card {padding:16px;margin-bottom:12px}
     .camp .accions,.camp form {display:grid;gap:8px}
     .camp .parella {grid-template-columns:repeat(2,minmax(0,1fr))}
+    .camp #enrere {grid-column:1/-1}
+    .camp #eliminar {grid-column:2}
     .camp label {display:block;font-size:var(--text-s);font-weight:700}
     .camp input:not([type=checkbox]),.camp textarea,.camp select {
       width:100%;margin:4px 0 0;padding:10px 12px;min-height:44px;
@@ -83,22 +85,6 @@
   <section id="editor" class="card" hidden>
     <h1 id="titol">Nova il·lusió</h1>
     <form id="formulari">
-      <div>
-        <label>Escena
-          <select id="escena">
-            <option value="sarro">sarro</option>
-            <option value="trinxera">trinxera</option>
-            <option value="barraca_escrivent">barraca_escrivent</option>
-            <option value="barraca_comunicacions">barraca_comunicacions</option>
-            <option value="visor_estaon">visor_estaon</option>
-            <option value="visor_espot">visor_espot</option>
-            <option value="$nova">Id nou</option>
-          </select>
-        </label>
-        <label id="camp-id" hidden>Id de l’escena
-          <input id="id-nou" maxlength="80" pattern="[a-zA-Z0-9_\-]+" autocomplete="off" autocapitalize="off" spellcheck="false">
-        </label>
-      </div>
       <label>Nom <input id="nom" maxlength="120" required></label>
       <label>Descripció (opcional) <textarea id="notes" maxlength="1500" rows="2"></textarea></label>
       <button id="obrir-visor" type="submit" value="visor">Obrir el visor</button>
@@ -153,8 +139,7 @@
 "use strict";
 
 // Contracte de camp de CucoAR (index.html): coordenades de l’observador i angles de la càmera.
-const versio = 4;
-const escenes = ["sarro","trinxera","barraca_escrivent","barraca_comunicacions","visor_estaon","visor_espot"];
+const versio = 5;
 const config = {declinacio:0, durada:10000, interval:200, precisioMaxima:50, precisioBona:20, dispersioRumb:5, dispersioElevacio:3, precisioBruixola:20};
 const rad = Math.PI / 180;
 const normalitza = a => (a % 360 + 360) % 360;
@@ -374,15 +359,13 @@ function acabaCaptura() {
   el("revisio").showModal();
 }
 
-const idValid=v=>typeof v==="string"&&/^[a-zA-Z0-9_-]{1,80}$/.test(v);
-
-function dadesFitxa({id,escena,nom,notes,mesura,perRepetir}) {
+function dadesFitxa({id,nom,notes,mesura,perRepetir}) {
   let captura=null;
   if (mesura) {
     const {versioEina,hora,puntObservacio,azimut,elevacio,girLateral,declinacioAplicada,fontOrientacio,qualitat}=mesura;
     captura={versioEina,hora,puntObservacio,azimut,elevacio,girLateral,declinacioAplicada,fontOrientacio,qualitat};
   }
-  return {id,escena,nom,notes,mesura:captura,perRepetir};
+  return {id,nom,notes,mesura:captura,perRepetir};
 }
 
 function obreBase() {
@@ -406,7 +389,7 @@ function canviaRegistre(canvi) {
     let resultat,error;
     lectura.onsuccess=()=>{
       try {
-        const existents=(lectura.result?.fitxes||[]).filter(f=>idValid(f?.escena)).map(dadesFitxa);
+        const existents=(lectura.result?.fitxes||[]).filter(f=>typeof f?.id==="string" && typeof f.nom==="string" && Object.hasOwn(f,"mesura")).map(dadesFitxa);
         resultat=canvi?canvi(existents):existents;
         if (canvi) store.put({fitxes:resultat},"dades");
       } catch(e) {error=e;tx.abort();}
@@ -441,7 +424,7 @@ function mostraLlista() {
     const fila=document.createElement("li"), boto=document.createElement("button"), estat=document.createElement("small");
     boto.type="button"; boto.className="fitxa-link";
     boto.textContent=f.nom;
-    estat.textContent=etiqueta(f)+(f.escena?" · "+f.escena:"");
+    estat.textContent=etiqueta(f);
     boto.append(estat);
     boto.onclick=()=>obreFitxa(f);
     fila.append(boto);
@@ -459,22 +442,13 @@ function mostraFitxa() {
   el("obrir-visor").textContent=actual.mesura?"Repetir la captura":"Obrir el visor";
 }
 
-function aplicaCamps() {
-  const lliure=el("escena").value==="$nova";
-  el("camp-id").hidden=!lliure;
-  el("id-nou").required=lliure;
-}
-
 function obreFitxa(f) {
   if (desant) return;
   actual=f;
   netejaComparticio();
   el("llista").hidden=true; el("visor").hidden=true; el("editor").hidden=false;
-  el("escena").value=escenes.includes(f.escena)?f.escena:f.escena?"$nova":"sarro";
-  el("id-nou").value=el("escena").value==="$nova"?f.escena:"";
   el("nom").value=f.nom;
   el("notes").value=f.notes;
-  aplicaCamps();
   mostraFitxa();
   missatge("estat-fitxa","");
   if (!f.nom) el("nom").focus();
@@ -483,14 +457,12 @@ function obreFitxa(f) {
 function llegirFormulari() {
   const nom=el("nom").value.trim();
   if (!nom) {el("nom").value="";el("nom").reportValidity();return null;}
-  const escena=el("escena").value==="$nova"?el("id-nou").value:el("escena").value;
-  if (!idValid(escena)) {missatge("estat-fitxa","Revisa l’id de l’escena.");return null;}
-  return {...actual,escena,nom,notes:el("notes").value.trim()};
+  return {...actual,nom,notes:el("notes").value.trim()};
 }
 
 function textFitxa(f) {
   const cap="Il·lusió de camp — Cardós 360\n";
-  const dades={versio,escena:f.escena,nom:f.nom,descripcio:f.notes,estat:etiqueta(f),...f.mesura};
+  const dades={versio,nom:f.nom,descripcio:f.notes,estat:etiqueta(f),...f.mesura};
   return cap+JSON.stringify(dades,null,2);
 }
 
@@ -602,8 +574,7 @@ function demanaOrientacio() {
   } catch {return Promise.resolve(false);}
 }
 
-el("nova").onclick=()=>obreFitxa({id:crypto.randomUUID(),escena:"sarro",nom:"",notes:"",mesura:null,perRepetir:false});
-el("escena").onchange=aplicaCamps;
+el("nova").onclick=()=>obreFitxa({id:crypto.randomUUID(),nom:"",notes:"",mesura:null,perRepetir:false});
 el("enrere").onclick=()=>{if(!desant)mostraLlista();};
 el("formulari").onsubmit=async e=>{
   e.preventDefault();
