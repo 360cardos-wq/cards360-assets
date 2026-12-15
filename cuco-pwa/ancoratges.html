@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#26332d"><title>Il·lusions de camp · Cardós 360</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#eef2f6;color:#20362e;font:16px/1.5 system-ui,sans-serif}
+main{width:min(100%,720px);margin:auto;padding:16px}
+h1,h2,h3{line-height:1.2}h1{font-size:clamp(24px,6vw,34px);margin:0 0 8px}h2{font-size:21px}
+section{margin-top:14px;padding:16px;border:1px solid #dfe7df;border-radius:20px;background:#fff}
+label{display:block;font-weight:650;margin-top:12px}
+input,select,textarea,button{font:inherit;width:100%;margin:4px 0;padding:10px;border-radius:10px}
+input,select,textarea{border:1px solid #778980;background:white;color:#20362e}
+input[type=checkbox]{width:auto;margin-right:8px}textarea{min-height:110px}
+button{color:white;background:#26332d;border:1px solid #26332d;font-weight:700;min-height:46px}
+button.sec{background:#fff;color:#26332d}button:disabled{opacity:.55}
+[hidden]{display:none!important}.eliminar{margin-top:12px}small{display:block;color:#4a6257}
+.marc{position:relative;margin:10px 0}.marc img,.marc video{display:block;width:100%;border-radius:12px}
+.marc video{min-height:160px;background:#13221b}.marca{position:absolute;transform:translate(-50%,-50%);pointer-events:none;color:white;text-shadow:0 0 4px #000,0 0 4px #000;font-size:36px;font-weight:800;line-height:1}
+#visor .marca{top:50%;left:50%}#foto-activa img{cursor:crosshair}
+#lectures,#resultat{white-space:pre-line}.estat{min-height:1.5em;color:#783c1b}.separat{border-top:1px solid #dfe7df;margin-top:14px;padding-top:10px}
+#fitxes{list-style:none;padding:0}.miniatura{display:block;width:min(100%,240px);border-radius:10px}#offline{font-size:14px}#captura-camp{margin-top:16px}</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>Il·lusions de camp</h1>
+  <p id="offline" role="status">Comprovant si està disponible sense cobertura…</p>
+</header>
+<section id="llista">
+  <h2>Les teves il·lusions</h2>
+  <button id="nova" type="button">Nova il·lusió</button>
+  <ul id="fitxes"></ul>
+  <button id="netejar" class="sec" type="button" hidden>Esborrar totes les il·lusions</button>
+</section>
+<section id="editor" hidden>
+  <button id="enrere" class="sec" type="button">Tornar al registre</button>
+  <h2 id="titol">Nova il·lusió</h2>
+  <form id="formulari">
+    <label for="nom">Nom</label><input id="nom" maxlength="100" required>
+    <label for="notes">Descripció opcional</label><textarea id="notes" rows="2" maxlength="2000"></textarea>
+    <button id="activar" type="button">Obrir la càmera</button>
+    <button id="guardar-nom" class="sec" type="submit" hidden>Desar el nom i la descripció</button>
+    <small id="esborrany"></small>
+  </form>
+  <div id="captura-camp" hidden><p>Apunta amb la creu al punt on ha d'aparèixer la il·lusió. Fes cada captura des d'un lloc diferent mantenint la mateixa referència.</p>
+    <h3 id="pas"></h3>
+    <div id="visor" class="marc"><video id="video" playsinline muted></video><span class="marca" aria-hidden="true">+</span></div>
+    <p id="lectures">Esperant els sensors…</p>
+    <button type="button" id="captura" disabled>Fer foto i desar</button>
+    <button type="button" id="aturar" class="sec">Tancar la càmera</button>
+  </div>
+  <p id="qualitat"></p>
+  <div id="observacions"></div>
+  <p id="estat" class="estat" role="status"></p>
+  <button id="copiar" type="button" hidden>Copiar dades per a ChatGPT</button>
+  <textarea id="copia-manual" readonly hidden aria-label="Dades per copiar"></textarea>
+  <button id="esborrar" class="sec" type="button" hidden>Eliminar la il·lusió</button>
+</section>
+</main>
+<script>
+"use strict";
+const el=id=>document.getElementById(id);
+const rad=Math.PI/180, radiTerra=6378137;
+const limita=(x,min,max)=>Math.max(min,Math.min(max,x));
+const normalitza=x=>(x+360)%360;
+const canviLon=(x,y)=>(x-y+540)%360-180;
+
+// Muntem el sistema de mínims quadrats per trobar el punt més proper a totes les visuals.
+function estima(observacions){
+  if(observacions.length<3)return {avis:"Calen almenys tres observacions."};
+  const origen=observacions[0];
+  const cosLat=Math.cos(origen.lat*rad);
+  if(Math.abs(cosLat)<.001)return {avis:"Aquesta aproximació local no és apta prop dels pols."};
+  const tresD=observacions.every(o=>Number.isFinite(o.altitud));
+  const n=tresD?3:2;
+  const dades=observacions.map(o=>{
+    const pos=[canviLon(o.lon,origen.lon)*rad*radiTerra*cosLat,(o.lat-origen.lat)*rad*radiTerra];
+    const a=o.azimut*rad,b=o.elevacio*rad;
+    const direccio=[Math.sin(a),Math.cos(a)];
+    if(tresD){pos.push(o.altitud-origen.altitud);direccio[0]*=Math.cos(b);direccio[1]*=Math.cos(b);direccio.push(Math.sin(b));}
+    return {pos,direccio};
+  });
+  const distancia=(a,b)=>Math.hypot(...a.map((v,i)=>v-b[i]));
+  const base=Math.min(...dades.flatMap((d,i)=>dades.slice(i+1).map(altre=>distancia(d.pos.slice(0,2),altre.pos.slice(0,2)))));
+  const precisio=Math.max(...observacions.map(o=>o.precisio));
+  if(base<Math.max(3,precisio))return {avis:"Les posicions són massa juntes per a la precisió GPS actual. Separa els punts o espera millor senyal."};
+  const a=Array.from({length:n},()=>Array(n+1).fill(0));
+  for(const {pos,direccio:v} of dades)for(let i=0;i<n;i++)for(let j=0;j<n;j++){
+    const m=(i===j?1:0)-v[i]*v[j];
+    a[i][j]+=m;a[i][n]+=m*pos[j];
+  }
+  for(let i=0;i<n;i++){
+    let millor=i;
+    for(let j=i+1;j<n;j++)if(Math.abs(a[j][i])>Math.abs(a[millor][i]))millor=j;
+    if(Math.abs(a[millor][i])<.02)return {avis:"Visuals gairebé paral·leles. Pren mesures des d’un altre angle."};
+    [a[i],a[millor]]=[a[millor],a[i]];
+    const pivot=a[i][i];
+    for(let j=i;j<=n;j++)a[i][j]/=pivot;
+    for(let k=0;k<n;k++)if(k!==i){const f=a[k][i];for(let j=i;j<=n;j++)a[k][j]-=f*a[i][j];}
+  }
+  const punt=a.map(fila=>fila[n]);
+  const residus=[];
+  for(const {pos,direccio:v} of dades){
+    const t=punt.reduce((s,p,i)=>s+(p-pos[i])*v[i],0);
+    if(t<=0)return {avis:"La intersecció cau darrere d’una observació. Revisa les direccions o descarta una mesura."};
+    residus.push(distancia(punt,pos.map((p,i)=>p+t*v[i])));
+  }
+  return {
+    lat:origen.lat+punt[1]/(rad*radiTerra),
+    lon:((origen.lon+punt[0]/(rad*radiTerra*cosLat)+540)%360)-180,
+    altitud:tresD?origen.altitud+punt[2]:null,
+    residuMitja:Math.sqrt(residus.reduce((s,r)=>s+r*r,0)/residus.length),
+    precisioGpsMaxima:precisio, baseMinima:base
+  };
+}
+
+let db,fitxes=[],actual=null,flux=null,gps=null,fix=null;
+let orientacions=[],ronda=0,interval,urls=[],ocupat=false;
+const uuid=()=>crypto.randomUUID();
+const estat=text=>{el("estat").textContent=text;};
+const distanciaGps=(a,b)=>Math.hypot(
+  canviLon(a.lon,b.lon)*rad*radiTerra*Math.cos((a.lat+b.lat)/2*rad),
+  (a.lat-b.lat)*rad*radiTerra
+);
+
+// El registre conserva el format de la versió anterior i la mateixa base local.
+function desa(proposta,seleccio){
+  return new Promise((ok,ko)=>{
+    if(!db){ko(Error("El navegador no permet el desament local."));return;}
+    const tx=db.transaction("projecte","readwrite");
+    tx.oncomplete=()=>{fitxes=proposta;actual=fitxes.find(f=>f.id===seleccio)||null;ok();};
+    tx.onabort=tx.onerror=()=>ko(tx.error||Error("No s’ha pogut desar al mòbil."));
+    tx.objectStore("projecte").put({fitxes:proposta,actual:seleccio},"dades");
+  });
+}
+function actualitzaFitxa(nova){
+  const proposta=fitxes.some(f=>f.id===nova.id)?fitxes.map(f=>f.id===nova.id?nova:f):[...fitxes,nova];
+  return desa(proposta,nova.id);
+}
+function boto(text,accio){
+  const b=document.createElement("button");
+  b.type="button";b.className="sec";b.textContent=text;b.onclick=accio;
+  return b;
+}
+function netejaUrls(){urls.forEach(url=>URL.revokeObjectURL(url));urls=[];}
+function registre(){
+  atura();netejaUrls();actual=null;
+  el("editor").hidden=true;el("llista").hidden=false;
+  el("observacions").replaceChildren();
+  const host=el("fitxes");
+  host.replaceChildren();
+  for(const f of fitxes){
+    const fila=document.createElement("li");
+    fila.append(boto(f.nom+" · "+f.observacions.length+" de 3",()=>obreFitxa(f)));
+    host.append(fila);
+  }
+  if(!fitxes.length){
+    const text=document.createElement("li");text.textContent="Encara no tens cap il·lusió.";host.append(text);
+  }
+  el("netejar").hidden=!fitxes.length;
+}
+function obreFitxa(f){
+  actual=f;
+  el("llista").hidden=true;el("editor").hidden=false;
+  el("nom").value=f.nom;el("notes").value=f.notes||"";
+  el("copia-manual").hidden=true;el("copia-manual").value="";
+  estat("");mostraFitxa();
+  if(!f.nom)el("nom").focus();
+}
+function mostraFitxa(){
+  netejaUrls();
+  const observacions=actual.observacions;
+  const existeix=fitxes.some(f=>f.id===actual.id);
+  el("titol").textContent=actual.nom||"Nova il·lusió";
+  el("esborrany").textContent=existeix?"":"La fitxa es desarà quan comencis les captures.";
+  el("guardar-nom").hidden=!existeix;
+  el("esborrar").hidden=!existeix;
+  el("activar").hidden=observacions.length>=3;
+  el("activar").textContent=observacions.length?"Continuar les captures":"Obrir la càmera";
+  el("copiar").hidden=!observacions.length;
+  el("pas").textContent="Captura "+Math.min(observacions.length+1,3)+" de 3";
+  const resultat=estima(observacions);
+  el("qualitat").textContent=observacions.length<3?observacions.length+" de 3 captures desades.":
+    resultat.avis?"Tres captures desades. "+resultat.avis:
+    resultat.residuMitja>Math.max(3,resultat.precisioGpsMaxima)
+      ?"Tres captures desades. Les direccions discrepen. Revisa-les abans de donar el punt per bo.":
+      resultat.altitud===null?"Tres captures desades. Posició horitzontal estimada. El GPS no ha donat totes les altituds.":
+      "Tres captures desades. Posició 3D estimada.";
+  const host=el("observacions");host.replaceChildren();
+  observacions.forEach((v,i)=>{
+    const fila=document.createElement("article");
+    fila.className="separat";
+    const text=document.createElement("h3");text.textContent="Captura "+(i+1);
+    fila.append(text);
+    const foto=actual.fotos.find(f=>f.id===v.fotoId);
+    if(foto){
+      const img=document.createElement("img");img.className="miniatura";
+      const url=URL.createObjectURL(foto.blob);urls.push(url);img.src=url;
+      img.alt="Referència de la captura "+(i+1);img.loading="lazy";
+      fila.append(img,boto("Desar foto al mòbil",()=>comparteixFoto(foto)));
+    }
+    fila.append(boto("Repetir la captura "+(i+1),async()=>{
+      if(ocupat||!confirm("Vols descartar aquesta mesura i la seva foto per repetir la captura?"))return;
+      atura();ocupat=true;
+      try{
+        await actualitzaFitxa({...actual,observacions:actual.observacions.filter(o=>o.id!==v.id),fotos:actual.fotos.filter(f=>f.id!==v.fotoId)});
+        el("copia-manual").hidden=true;mostraFitxa();
+        estat("Captura eliminada. Obre la càmera per substituir-la.");
+      }catch(e){estat(e.message);}finally{ocupat=false;}
+    }));
+    host.append(fila);
+  });
+}
+function descarrega(blob,nom){
+  const url=URL.createObjectURL(blob),a=document.createElement("a");
+  a.href=url;a.download=nom;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
+}
+async function comparteixFoto(foto){
+  const f=new File([foto.blob],foto.nom,{type:foto.blob.type||"image/jpeg"});
+  if(navigator.canShare?.({files:[f]})){
+    try{await navigator.share({files:[f]});return;}
+    catch(e){if(e.name==="AbortError")return;}
+  }
+  descarrega(f,f.name);
+}
+function dadesText(){
+  const o=actual.observacions;
+  return "Il·lusió de camp — Cardós 360\n"+JSON.stringify({
+    versio:2,nom:actual.nom,descripcio:actual.notes,observacions:o,
+    referencia:{coordenades:"WGS84",angles:"graus",altitud:"altitud del dispositiu, en metres",azimut:"rumb llegit pel mòbil sense correcció manual"},
+    estimacio:o.length===3?estima(o):null
+  },null,2);
+}
+el("nova").onclick=()=>obreFitxa({id:uuid(),nom:"",notes:"",observacions:[],fotos:[]});
+el("enrere").onclick=()=>{if(!ocupat)registre();};
+function dadesFormulari(){
+  el("nom").value=el("nom").value.trim();
+  if(!el("formulari").reportValidity())return null;
+  return {...actual,nom:el("nom").value,notes:el("notes").value.trim()};
+}
+el("formulari").onsubmit=async e=>{
+  e.preventDefault();
+  if(ocupat)return;
+  const fitxa=dadesFormulari();if(!fitxa)return;
+  ocupat=true;
+  try{await actualitzaFitxa(fitxa);mostraFitxa();el("copia-manual").hidden=true;estat("Fitxa desada.");}
+  catch(e){estat(e.message);}finally{ocupat=false;}
+};
+el("copiar").onclick=async()=>{
+  const text=dadesText();
+  try{await navigator.clipboard.writeText(text);estat("Dades copiades. Ja les pots enganxar al xat.");}
+  catch{
+    const camp=el("copia-manual");camp.value=text;camp.hidden=false;camp.focus();camp.select();
+    estat("Mantén premut el text seleccionat i tria Copiar.");
+  }
+};
+async function eliminar(totes){
+  if(ocupat)return;
+  const missatge=totes?"Vols esborrar totes les il·lusions i les seves fotos d’aquest mòbil?":"Vols eliminar aquesta il·lusió amb les seves tres mesures i les fotos desades a l’eina?";
+  if(!confirm(missatge))return;
+  atura();ocupat=true;
+  const id=actual?.id;
+  try{
+    await desa(totes?[]:fitxes.filter(f=>f.id!==id),null);
+    el("copia-manual").value="";
+    registre();
+  }catch(e){alert(e.message);}finally{ocupat=false;}
+}
+el("esborrar").onclick=()=>eliminar(false);
+el("netejar").onclick=()=>eliminar(true);
+
+function orienta(e){
+  const ios=Number.isFinite(e.webkitCompassHeading)&&e.webkitCompassHeading>=0;
+  if(!ios&&(!(e.absolute||e.type==="deviceorientationabsolute")||!Number.isFinite(e.alpha)))return;
+  if((ios&&e.webkitCompassAccuracy<0)||![e.beta,e.gamma].every(Number.isFinite)||e.beta<=0||innerWidth>innerHeight){orientacions=[];return;}
+  // Mateixa direcció òptica que al visor del Cuco amb el mòbil dret.
+  const a=e.alpha*rad,b=e.beta*rad,g=e.gamma*rad;
+  const pitch=Math.asin(limita(-Math.cos(b)*Math.cos(g),-1,1))/rad;
+  if(Math.abs(pitch)>80){orientacions=[];return;}
+  const est=-Math.cos(a)*Math.sin(g)-Math.sin(a)*Math.sin(b)*Math.cos(g);
+  const nord=-Math.sin(a)*Math.sin(g)+Math.cos(a)*Math.sin(b)*Math.cos(g);
+  const ara=Date.now();
+  orientacions=orientacions.filter(o=>ara-o.ms<=1000);
+  orientacions.push({
+    rumb:ios?e.webkitCompassHeading:Math.atan2(est,nord)/rad,
+    elevacio:pitch, gir:Math.atan2(-Math.cos(b)*Math.sin(g),Math.sin(b))/rad,
+    precisioRumb:ios&&Number.isFinite(e.webkitCompassAccuracy)?e.webkitCompassAccuracy:null,
+    font:ios?"webkitCompassHeading":"Euler absolut",ms:ara
+  });
+}
+function orientacioEstable(mostres,ara){
+  const recent=mostres.filter(o=>ara-o.ms<=850);
+  if(recent.length<3||recent[recent.length-1].ms-recent[0].ms<320||ara-recent[recent.length-1].ms>250)return null;
+  const mitjana=k=>recent.reduce((s,o)=>s+o[k],0)/recent.length;
+  const rumb=normalitza(Math.atan2(recent.reduce((s,o)=>s+Math.sin(o.rumb*rad),0),recent.reduce((s,o)=>s+Math.cos(o.rumb*rad),0))/rad);
+  const elevacio=mitjana("elevacio");
+  if(recent.some(o=>Math.abs(canviLon(o.rumb,rumb))>6||Math.abs(o.elevacio-elevacio)>5))return null;
+  const ultima=recent[recent.length-1];
+  return {azimut:Number(rumb.toFixed(1))%360,elevacio:Number(elevacio.toFixed(1)),girLateral:Number(mitjana("gir").toFixed(1)),precisioRumb:ultima.precisioRumb,font:ultima.font,mostresOrientacio:recent.length};
+}
+function candidat(ara){
+  if(!fix||ara-fix.timestamp>10000){
+    return {avis:"Esperant una posició GPS recent. Si cal, espera en un lloc obert."};
+  }
+  const {latitude:lat,longitude:lon,accuracy:precisio,altitude:altitud,altitudeAccuracy:precisioAltitud}=fix.coords;
+  if(![lat,lon,precisio].every(Number.isFinite))return {avis:"Esperant una posició GPS vàlida."};
+  const pos={lat,lon,precisio,altitud,precisioAltitud,horaGPS:new Date(fix.timestamp).toISOString()};
+  if(actual.observacions.some(o=>distanciaGps(pos,o)<Math.max(3,precisio,o.precisio))){
+    return {avis:"Mou-te a un altre punt prou separat i torna a apuntar al mateix lloc."};
+  }
+  const orientacio=orientacioEstable(orientacions,ara);
+  if(!orientacio)return {avis:"Mantén el mòbil dret i quiet, apuntant a la mateixa referència amb la creu."};
+  if(!el("video").videoWidth||el("video").readyState<2)return {avis:"Esperant la imatge de la càmera."};
+  return {mesura:{...pos,...orientacio}};
+}
+function actualitza(){
+  if(!actual)return;
+  const c=candidat(Date.now());
+  const text=c.avis||"A punt. Mantén la creu sobre la referència i fes la foto.";
+  if(el("lectures").textContent!==text)el("lectures").textContent=text;
+  el("captura").disabled=ocupat||!c.mesura||actual.observacions.length>=3;
+}
+function atura(){
+  ronda++;clearInterval(interval);
+  if(gps!==null){navigator.geolocation.clearWatch(gps);gps=null;}
+  window.removeEventListener("deviceorientationabsolute",orienta);window.removeEventListener("deviceorientation",orienta);
+  flux?.getTracks().forEach(t=>t.stop());flux=null;el("video").srcObject=null;fix=null;orientacions=[];
+  el("captura-camp").hidden=true;el("activar").disabled=false;el("captura").disabled=true;
+}
+el("activar").onclick=async()=>{
+  if(ocupat)return;
+  const nova=dadesFormulari();if(!nova)return;
+  atura();const id=ronda;let permis;
+  el("activar").disabled=true;
+  el("captura-camp").hidden=false;
+  el("lectures").textContent="Obrint la càmera i cercant posició…";
+  estat("");
+  try{
+    const orientacio=window.DeviceOrientationEvent;
+    if(!orientacio||!navigator.geolocation||!navigator.mediaDevices?.getUserMedia)throw Error("Cal un mòbil compatible i una pàgina HTTPS.");
+    // Safari requereix que el permís comenci durant el toc del botó.
+    permis=typeof orientacio.requestPermission==="function"?orientacio.requestPermission():Promise.resolve("granted");
+    if(await permis!=="granted")throw Error("Permet l’orientació al navegador.");
+    if(id!==ronda)return;
+    await actualitzaFitxa(nova);
+    if(id!==ronda)return;
+    mostraFitxa();
+    window.addEventListener("deviceorientationabsolute",orienta);window.addEventListener("deviceorientation",orienta);
+    gps=navigator.geolocation.watchPosition(v=>{if(id===ronda)fix=v;},e=>{if(id===ronda)estat("GPS: "+e.message);},{enableHighAccuracy:true,maximumAge:0,timeout:18000});
+    interval=setInterval(actualitza,200);
+    const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:{exact:"environment"}},audio:false});
+    if(id!==ronda){s.getTracks().forEach(t=>t.stop());return;}
+    flux=s;
+    s.getVideoTracks()[0]?.addEventListener("ended",()=>{if(id===ronda){atura();estat("Càmera interrompuda. Torna-la a obrir per continuar.");}});
+    el("video").srcObject=flux;await el("video").play();
+  }catch(e){if(id===ronda){atura();estat(e.message||"No s’han pogut activar els sensors.");}}
+};
+el("aturar").onclick=atura;
+window.addEventListener("pagehide",atura);
+document.addEventListener("visibilitychange",()=>{if(document.hidden)atura();});
+el("captura").onclick=async()=>{
+  if(ocupat||actual.observacions.length>=3)return;
+  const ara=Date.now(),c=candidat(ara);
+  if(!c.mesura){actualitza();return;}
+  ocupat=true;el("captura").disabled=true;estat("Desant la captura…");
+  try{
+    const video=el("video"),cv=document.createElement("canvas");
+    const escala=Math.min(1,1280/Math.max(video.videoWidth,video.videoHeight));
+    cv.width=Math.round(video.videoWidth*escala);cv.height=Math.round(video.videoHeight*escala);
+    cv.getContext("2d").drawImage(video,0,0,cv.width,cv.height);
+    const blob=await new Promise((ok,ko)=>cv.toBlob(b=>b?ok(b):ko(Error("No s’ha pogut preparar la foto.")),"image/jpeg",.82));
+    const fotoId=uuid();
+    const foto={id:fotoId,nom:"cardos-"+fotoId.slice(0,8)+".jpg",blob,punt:{x:.5,y:.5}};
+    const mesura={id:uuid(),...c.mesura,data:new Date(ara).toISOString(),fotoId};
+    const nova={...actual,observacions:[...actual.observacions,mesura],fotos:[...actual.fotos,foto]};
+    // Dades i fotografia es confirmen en una mateixa escriptura.
+    await actualitzaFitxa(nova);
+    mostraFitxa();
+    if(nova.observacions.length===3){
+      atura();estat("Il·lusió completada i desada al mòbil.");
+    }else estat("Captura desada. Mou-te de costat i apunta al mateix lloc.");
+  }catch(e){estat(e.message||"No s’ha desat la captura. Torna-ho a provar.");}
+  finally{ocupat=false;if(flux)actualitza();}
+};
+function obreProjecte(){
+  el("nova").disabled=true;
+  try{
+    const p=indexedDB.open("cardos-ancoratges",1);
+    p.onupgradeneeded=()=>p.result.createObjectStore("projecte");
+    p.onerror=()=>{el("offline").textContent="El navegador no permet desar les il·lusions. Prova fora del mode privat.";};
+    p.onsuccess=()=>{
+      db=p.result;
+      const l=db.transaction("projecte").objectStore("projecte").get("dades");
+      l.onerror=()=>{el("offline").textContent="No s’ha pogut llegir el registre local.";};
+      l.onsuccess=()=>{fitxes=l.result?.fitxes||[];registre();el("nova").disabled=false;};
+    };
+  }catch{el("offline").textContent="Desament local indisponible.";}
+}
+async function preparaOffline(){
+  if(!navigator.serviceWorker){el("offline").textContent="Aquest navegador no permet preparar l’eina sense cobertura.";return;}
+  try{
+    await navigator.serviceWorker.register("ancoratges-sw.js",{scope:"ancoratges.html"});
+    await navigator.serviceWorker.ready;
+    el("offline").textContent="A punt per obrir sense cobertura.";
+  }catch{el("offline").textContent="Mode sense cobertura indisponible. Obre l’eina per HTTPS i torna-ho a provar.";}
+}
+obreProjecte();
+preparaOffline();
+</script>
+</body>
+</html>
