@@ -446,9 +446,9 @@ function Cuco_jugar(d, enviar, localAR, connectat=false) {
     el("inventari").textContent="Inventari · "+(estat().inventari||[]).length;
     avis.textContent="";window.scrollTo(0,0);
   }
-  function desar(accio,valor){
+  function desar(accio,valor,id=crypto.randomUUID(),rev=d.cuco.progres.rev||0){
     if(ocupat)return;
-    ocupat=true;pendent=[accio,valor];
+    ocupat=true;pendent=[accio,valor,id,rev];
     const guardat=escriure(".pendent",JSON.stringify(pendent));
     trama.querySelectorAll("button,input").forEach(b=>b.disabled=true);
     el("reintent").hidden=true;avis.textContent="Desant…";
@@ -458,10 +458,10 @@ function Cuco_jugar(d, enviar, localAR, connectat=false) {
       el("reintent").hidden=false;
     }
     try{enviar(accio,valor,r=>{
-      if(!r?.correcte){error();avis.textContent=r?.missatge||"Revisa la partida.";return;}
+      if(!r?.correcte){ocupat=false;pendent=null;escriure(".pendent",null);mostrar();avis.textContent=r?.missatge||"Revisa la partida.";return;}
       ocupat=false;pendent=null;escriure(".pendent",null);
-      d=r;mostrar();avis.textContent=d.pista||"";
-    },error)}catch{error()}
+      d=r;mostrar();avis.textContent=d.pista||d.avisSync||"";
+    },error,id,rev)}catch{error()}
   }
   function reintent(){if(pendent&&!ocupat)desar(...pendent)}
   el("reintent").onclick=reintent;
@@ -523,19 +523,20 @@ function Cuco_jugar(d, enviar, localAR, connectat=false) {
     boto("ordre","Llegir l’ordre núm. 27",()=>inventari("ordre27"),true);
     if(!p.pa){
       trama.insertAdjacentHTML("beforeend",'<section class="full"><span class="segell">Bonus opcional · 10 punts</span><h2>El pa que ha sobrat</h2><div aria-label="Tres pans sencers">'+
-        '<span class="pa" aria-hidden="true">///</span>'.repeat(cfg.pans)+'</div><p>Llibreta de repartiment de la Roser</p><p>«Cada pa dona per a quatre soldats. Avui me n’han sobrat tres de sencers.»</p><label for="cuco-resposta">Quants soldats falten al campament?</label><input id="cuco-resposta" type="text" inputmode="numeric" maxlength="3"></section>');
-      boto("resoldre","Comprovar la resposta",()=>{
+        '<span class="pa" aria-hidden="true">///</span>'.repeat(3)+'</div><p>Llibreta de repartiment de la Roser</p><p>«Cada pa dona per a quatre soldats. Avui me n’han sobrat tres de sencers.»</p><label for="cuco-resposta">Quants soldats falten al campament?</label><input id="cuco-resposta" type="text" inputmode="numeric" maxlength="3"></section>');
+      const comprovar=boto("resoldre","Comprovar la resposta",()=>{
         const x=el("resposta").value.trim();
         if(!/^\d{1,3}$/.test(x)){avis.textContent="Escriu un nombre de soldats.";return;}
         desar("pa",Number(x));
       });
+      if(!connectat){comprovar.disabled=true;el("resposta").disabled=true;avis.textContent="El bonus es valida a la partida de Cardós 360."}
       boto("ometre","Continuar sense bonus",()=>{
         cap("<h2>Deixar el croquis?</h2><p>Sense el perfil d’Àneu no podràs fer el bonus d’Espot al fortí. Pots continuar la missió igualment.</p>");
         boto("tornar","Tornar al repartiment",mostrar);
         boto("saltar","Sí, anar al campament",()=>desar("campament",""),true);
       },true);
     }else{
-      trama.insertAdjacentHTML("beforeend","<h2>Bonus · +10</h2><p>Dotze soldats! L’ordre només n’autoritza dos. Qui els ha fet baixar a tots? Entre els plecs de la llibreta trobes un altre mapa.</p>");
+      trama.insertAdjacentHTML("beforeend","<h2>Bonus · +10</h2><p>L’ordre només n’autoritza dos. Qui els ha fet baixar a tots? Entre els plecs de la llibreta trobes un altre mapa.</p>");
       boto("mapa","Veure el perfil d’Àneu",()=>inventari("aneu"),true);
       boto("avancar","Anar al campament",()=>desar("campament",""));
     }
@@ -568,7 +569,6 @@ const CUCO_CONFIG = {
     visor: "https://360cardos-wq.github.io/cards360-assets/cuco-pwa/?v=3",
     audio: "REPLACE_ME",
     veu: "Aquest matí m’he trobat mig campament baixant cap a la vall. Al fortí diuen que estan desertant. Però hi ha una cosa que no entenc… Si pensaven fugir, per què m’han encarregat el pa de demà?",
-    pans: 3, racions: 4,
     documents: {
       ordre27: {nom:"Ordre núm. 27", text:"S’autoritza dos soldats a baixar a la vall abans de les sis. La resta de la tropa ha de romandre al campament.", imatge:"REPLACE_ME"},
       cardos: {nom:"Perfil de Cardós", text:"Guarda aquest croquis. Des del fortí et servirà per orientar-te cap a Estaon.", imatge:"REPLACE_ME", linia:"0,82 44,62 59,67 100,27 133,53 148,45 195,79 254,43 280,52 320,34"},
@@ -605,13 +605,7 @@ function Cuco_resoldreInici_(d, accio, valor, teBonus) {
     if (!p.sarro) throw Error("Primer has de recuperar el sarró.");
     if (accio === "pa") {
       if (p.pa) return false;
-      if (String(valor).trim() !== String(cfg.inici.pans * cfg.inici.racions)) {
-        d.pista = "Torna a comptar les racions de tots els pans. No perds punts.";
-        return false;
-      }
-      p.pa = true;
-      afegir("aneu");
-      if (!teBonus) d.cuco.punts += cfg.parades[0].bonus;
+      return false;
     } else {
       p.iniciComplet = true;
       d.missio = {id: 2, nom: cfg.parades[1].nom};
@@ -1205,17 +1199,26 @@ function format2(valor) {
         }else{
           try{credencials=JSON.parse(sessionStorage.getItem(clauSessio))}catch{}
         }
-        async function crida(accio,valor){
-          const ctrl=new AbortController(),temps=setTimeout(()=>ctrl.abort(),30000);
-          try{
-            const r=await fetch(api,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},
-              body:JSON.stringify({fn:"apiCucoInici",args:[...credencials,accio,valor]}),
-              signal:ctrl.signal,redirect:"follow",credentials:"omit"});
-            if(!r.ok)throw Error("HTTP "+r.status);
-            const json=await r.json();
-            if(!json.ok||!json.data)throw Error("No s’ha pogut sincronitzar.");
-            return json.data;
-          }finally{clearTimeout(temps)}
+        async function crida(fn,args){
+          // Reintentem amb exactament el mateix cos i el mateix ID.
+          const body=JSON.stringify({fn,args});
+          for(let intent=0;intent<3;intent++){
+            if(navigator.onLine===false)throw Error("Sense connexió");
+            const ctrl=new AbortController();
+            const temps=setTimeout(()=>ctrl.abort(),22000);
+            try{
+              const r=await fetch(api,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},
+                body,signal:ctrl.signal,redirect:"follow",credentials:"omit"});
+              if(!r.ok)throw Error("HTTP "+r.status);
+              const json=await r.json();
+              if(typeof json.ok!=="boolean"||!("rev" in json))throw Error("Resposta incompatible");
+              if(json.error!=="OCUPAT"&&json.error!=="TEMPORAL")return json;
+              throw Error(json.error);
+            }catch(error){
+              if(intent===2)throw error;
+            }finally{clearTimeout(temps)}
+            await new Promise(resolve=>setTimeout(resolve,500*(intent+1)));
+          }
         }
         function capcalera(d){
           partida=d;
@@ -1235,12 +1238,22 @@ function format2(valor) {
           if(!Array.isArray(credencials)||credencials.length!==2)return avis("Obre la partida amb la teva targeta.");
           caixa.hidden=false;caixa.textContent="Recuperant la partida…";
           let d;
-          try{d=await crida("llegir",null)}catch{return avis("No s’ha pogut connectar amb Cardós 360. Comprova la connexió.")}
+          try{const resposta=await crida("apiCucoLlegirPartida",credencials);if(!resposta.ok)return avis("Torna a entrar des de Cardós 360.");d=resposta.data;}catch{return avis("No s’ha pogut connectar amb Cardós 360. Comprova la connexió.")}
           if(!d.correcte)return avis(d.missatge);
           provaCamp=d.cuco.inici.prova===true;caixa.hidden=true;fase.hidden=false;el("reset").hidden=true;
           capcalera(d);rellotge=setInterval(actualitzarCronometre,1000);
-          Cuco_jugar(d,(accio,valor,ok,ko)=>{
-            crida(accio,valor).then(r=>{if(r.correcte)capcalera(r);ok(r)},ko);
+          Cuco_jugar(d,(accio,valor,ok,ko,id,rev)=>{
+            const tipus={sarro:"sarro_obert",pa:"bonus_pa_resolt",campament:"inici_completat"}[accio];
+            crida("apiCucoAplicarEsdeveniment",[...credencials,{tipus,valor,id,rev}]).then(r=>{
+              if(r.ok || r.error==="REVISIO"){
+                const dades=r.data;
+                if(!r.ok)dades.avisSync="La partida s’ha actualitzat. Revisa l’estat i repeteix l’acció si cal.";
+                capcalera(dades);
+                ok(dades);
+              }else{
+                ok({correcte:false,missatge:r.error==="SESSIO"?"Torna a entrar des de Cardós 360.":"No s’ha pogut aplicar l’acció ("+r.error+")."});
+              }
+            },ko);
           },fn=>buscar(m=>{tornar();fn(m)}),true);
         }
         carregar();
