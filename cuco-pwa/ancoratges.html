@@ -74,11 +74,7 @@
     <ul id="fitxes"></ul>
     <div class="accions">
       <button id="nova" type="button" disabled>Nova il·lusió</button>
-      <div class="accions parella">
-        <button id="exportar" class="sec" type="button" disabled>Exportar tot</button>
-        <button id="importar" class="sec" type="button" disabled>Importar</button>
-      </div>
-      <input id="fitxer-importar" type="file" accept=".json,application/json" hidden>
+      <button id="exportar" class="sec" type="button" disabled>Exportar tot</button>
       <button id="actualitzar" class="sec" type="button" hidden>Carregar l’actualització</button>
     </div>
     <p id="estat-llista" class="estat" role="status"></p>
@@ -87,7 +83,7 @@
   <section id="editor" class="card" hidden>
     <h1 id="titol">Nova il·lusió</h1>
     <form id="formulari">
-      <div id="camps-escena">
+      <div>
         <label>Escena
           <select id="escena">
             <option value="sarro">sarro</option>
@@ -105,12 +101,6 @@
       </div>
       <label>Nom <input id="nom" maxlength="120" required></label>
       <label>Descripció (opcional) <textarea id="notes" maxlength="1500" rows="2"></textarea></label>
-      <label>Nom de la foto de referència (opcional) <input id="nom-foto" maxlength="200"></label>
-      <label id="camp-referencia"><input id="usar-referencia" type="checkbox"> Referència coneguda</label>
-      <div id="coordenades" class="accions parella" hidden>
-        <label>Latitud <input id="ref-lat" type="text" inputmode="decimal" maxlength="24"></label>
-        <label>Longitud <input id="ref-lon" type="text" inputmode="decimal" maxlength="24"></label>
-      </div>
       <button id="obrir-visor" type="submit" value="visor">Obrir el visor</button>
       <button id="desar-fitxa" class="sec" type="submit" value="fitxa">Desar la fitxa</button>
     </form>
@@ -163,7 +153,7 @@
 "use strict";
 
 // Contracte de camp de CucoAR (index.html): coordenades de l’observador i angles de la càmera.
-const versio = 3;
+const versio = 4;
 const escenes = ["sarro","trinxera","barraca_escrivent","barraca_comunicacions","visor_estaon","visor_espot"];
 const config = {declinacio:0, durada:10000, interval:200, precisioMaxima:50, precisioBona:20, dispersioRumb:5, dispersioElevacio:3, precisioBruixola:20};
 const rad = Math.PI / 180;
@@ -189,25 +179,6 @@ function angular(valors) {
   };
 }
 
-function azimutGeografic(origen,desti) {
-  const lat = origen.lat*rad, destiLat = desti.lat*rad;
-  const delta = diferencia(desti.lon,origen.lon)*rad;
-  const est = Math.sin(delta)*Math.cos(destiLat);
-  const nord = Math.cos(lat)*Math.sin(destiLat)-Math.sin(lat)*Math.cos(destiLat)*Math.cos(delta);
-  return Math.hypot(est,nord)<1e-12 ? null : normalitza(Math.atan2(est,nord)/rad);
-}
-
-function referenciaCalculada(punt,azimut,referencia) {
-  if (!referencia) return null;
-  const teoric = azimutGeografic(punt,referencia);
-  return {
-    ...referencia,
-    azimutTeoric:teoric === null ? null : rodona(teoric)%360,
-    azimutMesurat:azimut,
-    errorBruixola:teoric === null ? null : rodona(diferencia(azimut,teoric))
-  };
-}
-
 let db, fitxes=[], actual=null, desant=false, persistent=null;
 let videoFlux=null, gps=null, fix=null, errorGps="", sessio=0, rellotge=null, ronda=null, proposta=null;
 let permissioOrientacio=false, fotoTemporal=null;
@@ -227,7 +198,7 @@ function llegirGps(pos) {
 }
 
 // Mateixa projecció i filtre circular (pes .26) que CucoAR en mode de càmera.
-// Es manté la declinació configurada a CucoAR. La referència coneguda només mesura l’error local.
+// Es manté la declinació configurada a CucoAR.
 function orientar(e) {
   const ios = Number.isFinite(e.webkitCompassHeading) && e.webkitCompassHeading >= 0;
   if (!ios && (!(e.absolute || e.type==="deviceorientationabsolute") || !Number.isFinite(e.alpha))) return;
@@ -264,7 +235,7 @@ function qualitatOrientacio(mostres) {
   return {dispersioRumb,dispersioElevacio};
 }
 
-function calculaMesura(captura,referencia) {
+function calculaMesura(captura) {
   const posicions=[...captura.gps.values()], mostres=captura.orientacio;
   if (!posicions.length || !mostres.length) return null;
   const angle=angular(mostres.map(v=>v.rumb));
@@ -299,8 +270,7 @@ function calculaMesura(captura,referencia) {
     declinacioAplicada:config.declinacio, fontOrientacio:fonts.join(" / "),
     qualitat:{mostresGPS:posicions.length,mostresOrientacio:mostres.length,
       precisioRumb,dispersioRumb:rodona(dispersioRumb),dispersioElevacio:rodona(dispersioElevacio),avisos,
-      acceptadaAmbAvis:false},
-    referenciaConeguda:referenciaCalculada(punt,azimut,referencia)
+      acceptadaAmbAvis:false}
   };
 }
 
@@ -310,11 +280,8 @@ function coordenadesValides(lat,lon) {
 
 function resumMesura(m) {
   const q=m.qualitat;
-  const ref=m.referenciaConeguda;
-  const textRef=!ref?"":ref.errorBruixola===null?" · Referència sense rumb calculable":
-    " · Rumb teòric "+graus(ref.azimutTeoric)+" · Error brúixola "+graus(ref.errorBruixola);
   return "GPS ±"+metres(m.puntObservacio.precisio)+" · Azimut "+graus(m.azimut)+
-    " · Elevació "+graus(m.elevacio)+" · Dispersió del rumb "+graus(q.dispersioRumb)+textRef;
+    " · Elevació "+graus(m.elevacio)+" · Dispersió del rumb "+graus(q.dispersioRumb);
 }
 
 function vigilaVisor() {
@@ -391,7 +358,7 @@ function comencaCaptura() {
 }
 
 function acabaCaptura() {
-  proposta=calculaMesura(ronda,actual.referencia);
+  proposta=calculaMesura(ronda);
   ronda=null;
   el("capturar").disabled=true;
   el("progres").hidden=true;
@@ -407,61 +374,15 @@ function acabaCaptura() {
   el("revisio").showModal();
 }
 
-// La migració conserva les lectures i els noms de foto antics, i retira els binaris de l’eina.
-const textNet=(v,max)=>typeof v==="string"?v.trim().slice(0,max):"";
-const numORes=v=>Number.isFinite(v)?v:null;
 const idValid=v=>typeof v==="string"&&/^[a-zA-Z0-9_-]{1,80}$/.test(v);
 
-function normalitzaFitxa(f) {
-  if (!f || typeof f!=="object" || typeof f.nom!=="string") throw Error("Hi ha una fitxa amb un format invàlid.");
-  const base={
-    id:textNet(f.id,100)||crypto.randomUUID(), nom:textNet(f.nom,120)||"Il·lusió sense nom",
-    notes:textNet(f.notes??f.descripcio,1500), nomFoto:textNet(f.nomFoto,200)
-  };
-  if (Array.isArray(f.observacions)) {
-    const campsNumerics=["lat","lon","precisio","altitud","precisioAltitud","azimut","elevacio","girLateral","precisioRumb","mostresOrientacio"];
-    const campsText=["id","horaGPS","font","data","fotoId"];
-    const observacions=f.observacions.map(o=>{
-      if (!o || typeof o!=="object") throw Error("Hi ha una observació antiga invàlida.");
-      const dades={};
-      for (const camp of campsNumerics) if (camp in o) dades[camp]=numORes(o[camp]);
-      for (const camp of campsText) if (camp in o) dades[camp]=textNet(o[camp],100);
-      if ("avisSeparacioGPS" in o) dades.avisSeparacioGPS=!!o.avisSeparacioGPS;
-      return dades;
-    });
-    const fotos=Array.isArray(f.fotos)?f.fotos.filter(v=>v&&typeof v==="object").map(v=>({
-      id:textNet(v.id,100),nom:textNet(v.nom,200),
-      punt:v.punt?{x:numORes(v.punt.x),y:numORes(v.punt.y)}:null
-    })):[];
-    return {...base,format:"antic",observacions,fotos};
+function dadesFitxa({id,escena,nom,notes,mesura,perRepetir}) {
+  let captura=null;
+  if (mesura) {
+    const {versioEina,hora,puntObservacio,azimut,elevacio,girLateral,declinacioAplicada,fontOrientacio,qualitat}=mesura;
+    captura={versioEina,hora,puntObservacio,azimut,elevacio,girLateral,declinacioAplicada,fontOrientacio,qualitat};
   }
-  if (!idValid(f.escena)) throw Error("Hi ha un id d’escena invàlid.");
-  let referencia=null;
-  if (f.referencia!=null) {
-    if (!coordenadesValides(f.referencia.lat,f.referencia.lon)) throw Error("Hi ha una referència amb coordenades invàlides.");
-    referencia={lat:f.referencia.lat,lon:f.referencia.lon};
-  }
-  let mesura=null;
-  if (f.mesura!=null) {
-    const m=f.mesura, punt=m.puntObservacio, q=m.qualitat;
-    if (!punt || !coordenadesValides(punt.lat,punt.lon) || !q || !Number.isFinite(punt.precisio) ||
-        punt.precisio<=0 || !Number.isFinite(m.azimut) || m.azimut<0 || m.azimut>=360 ||
-        !Number.isFinite(m.elevacio) || Math.abs(m.elevacio)>80 || !Number.isFinite(m.girLateral)) {
-      throw Error("Hi ha una captura amb dades invàlides.");
-    }
-    const avisos=Array.isArray(q.avisos)?q.avisos.map(v=>textNet(v,200)).filter(Boolean):[];
-    mesura={
-      versioEina:numORes(m.versioEina),hora:textNet(m.hora,50),
-      puntObservacio:{lat:punt.lat,lon:punt.lon,alt:numORes(punt.alt),precisio:punt.precisio},
-      azimut:m.azimut,elevacio:m.elevacio,girLateral:m.girLateral,
-      declinacioAplicada:numORes(m.declinacioAplicada),fontOrientacio:textNet(m.fontOrientacio,100),
-      qualitat:{mostresGPS:numORes(q.mostresGPS),mostresOrientacio:numORes(q.mostresOrientacio),
-        precisioRumb:numORes(q.precisioRumb),dispersioRumb:numORes(q.dispersioRumb),
-        dispersioElevacio:numORes(q.dispersioElevacio),avisos,acceptadaAmbAvis:q.acceptadaAmbAvis===true},
-      referenciaConeguda:referenciaCalculada(punt,m.azimut,referencia)
-    };
-  }
-  return {...base,format:"punt_observacio",escena:f.escena,referencia,mesura,perRepetir:f.perRepetir===true};
+  return {id,escena,nom,notes,mesura:captura,perRepetir};
 }
 
 function obreBase() {
@@ -470,15 +391,6 @@ function obreBase() {
     peticio.onupgradeneeded=()=>{
       const base=peticio.result;
       if (!base.objectStoreNames.contains("projecte")) base.createObjectStore("projecte");
-      const store=peticio.transaction.objectStore("projecte");
-      const lectura=store.get("dades");
-      lectura.onsuccess=()=>{
-        if (!lectura.result) return;
-        try {
-          const antigues=lectura.result.fitxes.map(normalitzaFitxa);
-          store.put({fitxes:antigues},"dades");
-        } catch {peticio.transaction.abort();}
-      };
     };
     peticio.onerror=()=>ko(peticio.error);
     peticio.onblocked=()=>missatge("magatzem","Tanca les altres pestanyes de l’eina per actualitzar les fitxes.");
@@ -494,7 +406,7 @@ function canviaRegistre(canvi) {
     let resultat,error;
     lectura.onsuccess=()=>{
       try {
-        const existents=lectura.result?.fitxes||[];
+        const existents=(lectura.result?.fitxes||[]).filter(f=>idValid(f?.escena)).map(dadesFitxa);
         resultat=canvi?canvi(existents):existents;
         if (canvi) store.put({fitxes:resultat},"dades");
       } catch(e) {error=e;tx.abort();}
@@ -510,7 +422,6 @@ async function guardaFitxa(f) {
 }
 
 function etiqueta(f) {
-  if (f.format==="antic") return "Format antic · "+f.observacions.length+" de 3 captures";
   if (f.perRepetir || f.mesura?.qualitat.avisos.length) return "Per repetir";
   return f.mesura?"Capturada":"Pendent";
 }
@@ -541,27 +452,17 @@ function mostraLlista() {
 
 function mostraFitxa() {
   const existent=fitxes.some(f=>f.id===actual.id);
-  const antiga=actual.format==="antic";
   missatge("titol",actual.nom||"Nova il·lusió");
   missatge("resum",(!existent?"":etiqueta(actual))+(actual.mesura?" · "+resumMesura(actual.mesura):""));
   el("eliminar").hidden=!existent;
   el("traspas").hidden=!existent;
-  el("obrir-visor").hidden=antiga;
   el("obrir-visor").textContent=actual.mesura?"Repetir la captura":"Obrir el visor";
 }
 
 function aplicaCamps() {
-  const antiga=actual.format==="antic";
-  el("camps-escena").hidden=antiga;
-  el("camp-referencia").hidden=antiga;
-  const lliure=!antiga && el("escena").value==="$nova";
+  const lliure=el("escena").value==="$nova";
   el("camp-id").hidden=!lliure;
   el("id-nou").required=lliure;
-  const referencia=!antiga && el("usar-referencia").checked;
-  el("coordenades").hidden=!referencia;
-  el("ref-lat").required=el("ref-lon").required=referencia;
-  el("ref-lat").setCustomValidity("");
-  el("ref-lon").setCustomValidity("");
 }
 
 function obreFitxa(f) {
@@ -573,55 +474,24 @@ function obreFitxa(f) {
   el("id-nou").value=el("escena").value==="$nova"?f.escena:"";
   el("nom").value=f.nom;
   el("notes").value=f.notes;
-  el("nom-foto").value=f.nomFoto;
-  el("usar-referencia").checked=!!f.referencia;
-  el("ref-lat").value=f.referencia?.lat??"";
-  el("ref-lon").value=f.referencia?.lon??"";
   aplicaCamps();
   mostraFitxa();
   missatge("estat-fitxa","");
   if (!f.nom) el("nom").focus();
 }
 
-function decimal(text) {
-  const v=text.trim().replace(",",".");
-  return /^[-+]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(v)?Number(v):NaN;
-}
-
 function llegirFormulari() {
   const nom=el("nom").value.trim();
   if (!nom) {el("nom").value="";el("nom").reportValidity();return null;}
-  const camps={...actual,nom,notes:el("notes").value.trim(),nomFoto:el("nom-foto").value.trim()};
-  if (actual.format==="antic") return camps;
   const escena=el("escena").value==="$nova"?el("id-nou").value:el("escena").value;
   if (!idValid(escena)) {missatge("estat-fitxa","Revisa l’id de l’escena.");return null;}
-  let referencia=null;
-  if (el("usar-referencia").checked) {
-    const lat=decimal(el("ref-lat").value), lon=decimal(el("ref-lon").value);
-    if (!coordenadesValides(lat,lon)) {
-      missatge("estat-fitxa","Introdueix la latitud i la longitud en graus decimals.");
-      el(!Number.isFinite(lat)||Math.abs(lat)>90?"ref-lat":"ref-lon").focus();
-      return null;
-    }
-    referencia={lat,lon};
-  }
-  const mesura=actual.mesura;
-  return {...camps,escena,referencia,mesura:mesura?{...mesura,
-    referenciaConeguda:referenciaCalculada(mesura.puntObservacio,mesura.azimut,referencia)
-  }:null};
+  return {...actual,escena,nom,notes:el("notes").value.trim()};
 }
 
 function textFitxa(f) {
   const cap="Il·lusió de camp — Cardós 360\n";
-  const dades={versio,escena:f.escena??null,nom:f.nom,descripcio:f.notes,nomFotoReferencia:f.nomFoto};
-  if (f.format==="antic") return cap+JSON.stringify({...dades,format:"antic",observacions:f.observacions,fotos:f.fotos},null,2);
-  if (!f.mesura) return cap+JSON.stringify({...dades,estat:etiqueta(f),referenciaConeguda:f.referencia},null,2);
-  const m=f.mesura, punt=m.puntObservacio, clau=JSON.stringify(f.escena);
-  const valors={lat:punt.lat,lon:punt.lon,azimut:m.azimut,pitch:m.elevacio};
-  const js="// Camps de calibratge per a CUCO_CONFIG.escenes."+
-    (escenes.includes(f.escena)?"\nObject.assign(CUCO_CONFIG.escenes["+clau+"], "+JSON.stringify(valors,null,2)+");":
-      " Incorporar la resta de camps de l’escena.\nconst calibratge = { ["+clau+"]: "+JSON.stringify(valors,null,2)+" };");
-  return cap+JSON.stringify({...dades,estat:etiqueta(f),...m},null,2)+"\n\n"+js;
+  const dades={versio,escena:f.escena,nom:f.nom,descripcio:f.notes,estat:etiqueta(f),...f.mesura};
+  return cap+JSON.stringify(dades,null,2);
 }
 
 function netejaComparticio() {
@@ -697,34 +567,6 @@ async function exportaTot() {
   descarrega(fitxer);
 }
 
-async function importa(fitxer) {
-  if (desant || !fitxer) return;
-  desant=true;
-  try {
-    const dades=JSON.parse(await fitxer.text());
-    if (!dades || ![1,2,versio].includes(dades.versio) || !Array.isArray(dades.fitxes)) {
-      throw Error("Tria una còpia JSON exportada per l’eina.");
-    }
-    const noves=dades.fitxes.map(normalitzaFitxa);
-    let desades=0;
-    await canviaRegistre(existents=>{
-      const ids=new Set(existents.map(f=>f.id));
-      const afegides=[];
-      for (const f of noves) {
-        if (ids.has(f.id)) continue;
-        ids.add(f.id);
-        afegides.push(f);
-      }
-      desades=afegides.length;
-      return [...existents,...afegides];
-    });
-    mostraLlista();
-    missatge("estat-llista","Fitxes importades "+desades+" · Ja desades "+(noves.length-desades));
-  } catch(e) {
-    missatge("estat-llista",e instanceof SyntaxError?"El fitxer JSON no es pot llegir.":e.message);
-  } finally {desant=false;}
-}
-
 function surtDelVisor() {
   aturaVisor();
   proposta=null;
@@ -760,16 +602,15 @@ function demanaOrientacio() {
   } catch {return Promise.resolve(false);}
 }
 
-el("nova").onclick=()=>obreFitxa({id:crypto.randomUUID(),format:"punt_observacio",escena:"sarro",nom:"",notes:"",nomFoto:"",referencia:null,mesura:null,perRepetir:false});
+el("nova").onclick=()=>obreFitxa({id:crypto.randomUUID(),escena:"sarro",nom:"",notes:"",mesura:null,perRepetir:false});
 el("escena").onchange=aplicaCamps;
-el("usar-referencia").onchange=aplicaCamps;
 el("enrere").onclick=()=>{if(!desant)mostraLlista();};
 el("formulari").onsubmit=async e=>{
   e.preventDefault();
   if (desant) return;
   const f=llegirFormulari();
   if (!f) return;
-  const visor=f.format!=="antic" && e.submitter?.value==="visor";
+  const visor=e.submitter?.value==="visor";
   // Safari demana que el permís comenci amb el mateix gest que obre el visor.
   const permis=visor?demanaOrientacio():null;
   desant=true;
@@ -825,10 +666,6 @@ el("fitxer-foto").onchange=e=>{
 };
 el("compartir-foto").onclick=()=>{if(fotoTemporal)comparteixFitxa(fotoTemporal);};
 el("exportar").onclick=exportaTot;
-el("importar").onclick=()=>el("fitxer-importar").click();
-el("fitxer-importar").onchange=e=>{
-  const fitxer=e.target.files[0];e.target.value="";importa(fitxer);
-};
 el("persistir").onclick=async()=>{
   try {persistent=await navigator.storage.persist();}
   catch {persistent=null;}
@@ -886,7 +723,7 @@ async function inicia() {
     db.onversionchange=()=>{db.close();el("actualitzar").hidden=false;};
     await canviaRegistre();
     mostraLlista();
-    el("nova").disabled=el("importar").disabled=el("exportar").disabled=false;
+    el("nova").disabled=el("exportar").disabled=false;
     if (navigator.storage?.persisted) {
       try {persistent=await navigator.storage.persisted();}
       catch {persistent=null;}
