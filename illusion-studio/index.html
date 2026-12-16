@@ -123,10 +123,6 @@
         <label>Imatge de GitHub<select id="imatge-github"></select></label>
         <button id="triar-imatge" type="button" aria-expanded="false" aria-controls="galeria">Veure miniatures</button>
         <div id="galeria" hidden></div>
-        <details><summary>Vincular per URL</summary>
-          <label>URL de la imatge <input id="url-imatge" type="url" inputmode="url" autocomplete="off"></label>
-          <button id="vincular-imatge" class="sec" type="button">Vincular URL</button>
-        </details>
         <p id="estat-imatge" class="petit" role="status"></p>
         <button id="obrir-ajust" type="button" hidden>Ajustar in situ</button>
       </section>
@@ -192,6 +188,7 @@
       <div class="accions parella">
         <button id="reinicia-ajust" class="sec" type="button">Restablir ajustos</button>
         <button id="tanca-ajust" class="sec" type="button">Tornar a la fitxa</button>
+        <button id="fixa-ajust" class="sec" type="button" disabled>Fixar al punt de suport</button>
         <button id="desa-ajust" type="button" disabled>Desar ajustos</button>
         <button id="valida-ajust" type="button" disabled>Desar i validar</button>
       </div>
@@ -216,7 +213,7 @@
 "use strict";
 
 // Contracte de camp de CucoAR (index.html): coordenades de l’observador i angles de la càmera.
-const versio = 11;
+const versio = 12;
 const config = {declinacio:0, durada:10000, interval:200, precisioMaxima:50, precisioBona:20, dispersioRumb:5, dispersioElevacio:3, precisioBruixola:20};
 const rad = Math.PI / 180;
 const normalitza = a => (a % 360 + 360) % 360;
@@ -394,7 +391,7 @@ function acabaCaptura() {
   el("revisio").showModal();
 }
 
-function dadesFitxa({id,nom,notes,mesura,perRepetir,imatge=null,ajustos=null,validacio=null}) {
+function dadesFitxa({id,nom,notes,mesura,perRepetir,imatge=null,ajustos=null,validacio=null,validacioVisual=false}) {
   let captura=null;
   if (mesura) {
     const {versioEina,hora,puntObservacio,azimut,elevacio,girLateral,declinacioAplicada,fontOrientacio,qualitat}=mesura;
@@ -405,7 +402,7 @@ function dadesFitxa({id,nom,notes,mesura,perRepetir,imatge=null,ajustos=null,val
   if (recurs && !recurs.url && recurs.nomFitxer?.toLowerCase()==="rex.png" && /\brex\b/i.test(nom)) {
     recurs.url=new URL("rex.png",directori).href;
   }
-  return {id,nom,notes,mesura:captura,perRepetir,imatge:recurs,ajustos,validacio};
+  return {id,nom,notes,mesura:captura,perRepetir,imatge:recurs,ajustos,validacio,validacioVisual};
 }
 
 function obreBase() {
@@ -455,7 +452,7 @@ async function actualitzaFitxa(id,canvi) {
 function estatIllusio(f) {
   if (!f.mesura) return "pendent";
   if (!f.imatge?.url) return "sense-imatge";
-  return f.validacio?"validada":"ajust";
+  return f.validacio && f.validacioVisual?"validada":"ajust";
 }
 
 const nomsEstat={pendent:"Pendent de captura","sense-imatge":"Sense imatge",ajust:"Pendent d’ajust",validada:"Validada"};
@@ -532,7 +529,7 @@ function textFitxa(f) {
   const dades={versio,nom:f.nom,descripcio:f.notes,estat:etiqueta(f),...f.mesura,
     imatge:referenciaImatge(f.imatge),
     ajustos:f.imatge?(motor?.ajustosValids(f.ajustos)??f.ajustos):null,
-    validacio:f.validacio??null,
+    validacio:f.validacioVisual?f.validacio:null,
     projeccio:motor?{...motor.projeccio,campVertical:f.ajustos?.camp??motor.projeccio.campVertical}:null
   };
   return cap+JSON.stringify(dades,null,2);
@@ -722,7 +719,6 @@ let visorAjust=null, esborranyAjust=null, carregaAjust=null, ajustVist=false, aj
 
 function mostraImatge() {
   const imatge=actual.imatge;
-  el("url-imatge").value=imatge?.url||"";
   const nom=imatge?.nomFitxer||"";
   const avis=imatge&&!imatge.url?"Selecciona el recurs de GitHub.":"";
   missatge("estat-imatge",[nom,avis,imatge&&!actual.mesura?"Fes la captura per poder ajustar-la.":""].filter(Boolean).join(" "));
@@ -783,7 +779,7 @@ async function carregaCataleg() {
   const control=new AbortController();
   consultaGaleria=control;
   const limit=setTimeout(()=>control.abort(),5000);
-  ompleSelector(["gat.png","rex.png"]);
+  ompleSelector(["Gat tabby marró grisós aïllat.png","rex.png"]);
   let noms=[];
 
   try {
@@ -801,8 +797,10 @@ async function carregaCataleg() {
       if (!resposta.ok) throw Error();
       noms=await resposta.json();
       if (!Array.isArray(noms)) throw Error();
+      // Compatibilitat amb el primer catàleg de reserva.
+      noms=noms.map(n=>n==="gat.png"?"Gat tabby marró grisós aïllat.png":n);
     } catch {
-      noms=["gat.png","rex.png"];
+      noms=["Gat tabby marró grisós aïllat.png","rex.png"];
     }
   } finally {clearTimeout(limit);}
   if (consultaGaleria!==control) return;
@@ -847,7 +845,7 @@ async function vinculaImatge(text) {
     await actualitzaFitxa(id,f=>f.imatge?.url===url?f:{...f,imatge,validacio:null});
     mostraFitxa();
     missatge("estat-fitxa","Imatge vinculada.");
-  } catch(e) {missatge("estat-imatge",e instanceof TypeError?"Revisa la URL de la imatge.":e.message);}
+  } catch(e) {missatge("estat-imatge",e instanceof TypeError?"Torna a triar la imatge de GitHub.":e.message);}
   finally {carrega?.allibera();desant=false;}
 }
 
@@ -890,7 +888,7 @@ async function obreAjust() {
   const permis=motor.demanaOrientacio();
   el("parametre-ajust").value="escala";
   pintaControl();
-  el("desa-ajust").disabled=el("valida-ajust").disabled=true;
+  el("fixa-ajust").disabled=el("desa-ajust").disabled=el("valida-ajust").disabled=true;
   missatge("estat-ajust","");
   missatge("lectura-ajust","Carregant la imatge.");
   el("ajust-visor").showModal();
@@ -903,11 +901,12 @@ async function obreAjust() {
     if (esborranyAjust!==esborrany) return;
     missatge("lectura-ajust","Obrint la càmera.");
     visorAjust=motor.creaVisor({
-      video:el("video-ajust"),canvas:el("capa-ajust"),ancoratge:fitxa.mesura,ajustos:esborrany.valors,imatge,
+      video:el("video-ajust"),canvas:el("capa-ajust"),ancoratge:fitxa.mesura,ajustos:esborrany.valors,imatge,fixaVisual:true,
       informa(text,estat){
         missatge("lectura-ajust",text);
         ajustPreparat ||= estat.preparat;
-        ajustVist ||= estat.visible;
+        ajustVist=estat.validable===true;
+         el("fixa-ajust").disabled=desant||!estat.preparat;
         el("desa-ajust").disabled=desant||!ajustPreparat;
         el("valida-ajust").disabled=desant||!ajustVist;
       }
@@ -927,10 +926,8 @@ async function desaAjust(valida) {
     const {id,imatge,hora,valors}=esborranyAjust;
     await actualitzaFitxa(id,f=>{
       if (f.imatge?.id!==imatge || f.mesura?.hora!==hora) throw Error("La imatge o la captura ha canviat. Torna a obrir la fitxa.");
-      const anteriors=motor.ajustosValids(f.ajustos);
-      const modificats=Object.keys(valors).some(clau=>valors[clau]!==anteriors[clau]);
-      const validacio=valida?new Date().toISOString():modificats?null:f.validacio;
-      return {...f,ajustos:valors,validacio};
+      const validacio=valida?new Date().toISOString():null;
+      return {...f,ajustos:valors,validacio,validacioVisual:valida};
     });
     tancaAjust();
     mostraFitxa();
@@ -974,7 +971,6 @@ el("copiar-obrir").onclick=async()=>{
   el("obrir-conversa-manual").href=conversa;
   el("obrir-conversa-manual").hidden=false;
 };
-el("vincular-imatge").onclick=()=>vinculaImatge(el("url-imatge").value.trim());
 el("triar-imatge").onclick=obreGaleria;
 el("imatge-github").onchange=async function() {
   if (!this.value) return;
@@ -998,6 +994,10 @@ el("reinicia-ajust").onclick=()=>{
   visorAjust?.actualitza(esborranyAjust.valors);
   pintaControl();
 };
+el("fixa-ajust").onclick=()=>{
+  visorAjust?.fixaReferencia();
+  missatge("estat-ajust","Gira el mòbil una mica sense canviar de lloc i comprova les potes.");
+};
 el("desa-ajust").onclick=()=>desaAjust(false);
 el("valida-ajust").onclick=()=>desaAjust(true);
 
@@ -1008,7 +1008,7 @@ function actualitzaBotonsMotor() {
 
 function preparaMotor() {
   const script=document.createElement("script");
-  script.src="../engine/illusion-engine.js?v=9";
+  script.src="../engine/illusion-engine.js?v=10";
   const informa=text=>{missatge("motor-llista",text);missatge("motor-fitxa",text);};
   const error=()=>informa("Visor indisponible. Revisa la publicació d’engine/illusion-engine.js i recarrega.");
   const limit=setTimeout(error,8000);
