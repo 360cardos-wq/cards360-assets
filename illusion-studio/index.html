@@ -28,7 +28,7 @@
     .camp .accions,.camp form {display:grid;gap:8px}
     .camp .parella {grid-template-columns:repeat(2,minmax(0,1fr))}
     .camp #enrere {grid-column:1/-1}
-    .camp #eliminar {grid-column:2}
+    .camp #eliminar {grid-column:1/-1}
     .camp label {display:block;font-size:var(--text-s);font-weight:700}
     .camp input:not([type=checkbox]),.camp textarea,.camp select {
       width:100%;margin:4px 0 0;padding:10px 12px;min-height:44px;
@@ -177,6 +177,8 @@
           <option value="horitzontal">Desplaçament horitzontal</option>
           <option value="vertical">Desplaçament vertical</option>
           <option value="rotacio">Rotació</option>
+          <option value="pivot">Punt de suport (100 % = peus)</option>
+          <option value="camp">Camp vertical de la càmera</option>
           <option value="estabilitzacio">Estabilització</option>
         </select>
         <output id="valor-ajust" for="rang-ajust"></output>
@@ -213,7 +215,7 @@
 "use strict";
 
 // Contracte de camp de CucoAR (index.html): coordenades de l’observador i angles de la càmera.
-const versio = 8;
+const versio = 9;
 const config = {declinacio:0, durada:10000, interval:200, precisioMaxima:50, precisioBona:20, dispersioRumb:5, dispersioElevacio:3, precisioBruixola:20};
 const rad = Math.PI / 180;
 const normalitza = a => (a % 360 + 360) % 360;
@@ -529,7 +531,7 @@ function textFitxa(f) {
     imatge:referenciaImatge(f.imatge),
     ajustos:f.imatge?(motor?.ajustosValids(f.ajustos)??f.ajustos):null,
     validacio:f.validacio??null,
-    projeccio:motor?.projeccio??null
+    projeccio:motor?{...motor.projeccio,campVertical:f.ajustos?.camp??motor.projeccio.campVertical}:null
   };
   return cap+JSON.stringify(dades,null,2);
 }
@@ -820,7 +822,7 @@ function pintaControl() {
   const camp=motor.controls[clau];
   const rang=el("rang-ajust"), valor=esborranyAjust.valors[clau];
   rang.min=camp.min;rang.max=camp.max;rang.step=camp.pas;rang.value=valor;
-  const unitat=clau==="escala"||clau==="estabilitzacio"?"%":"°";
+  const unitat=["escala","estabilitzacio","pivot"].includes(clau)?"%":"°";
   missatge("valor-ajust",valor.toLocaleString("ca",{maximumFractionDigits:1})+unitat);
   el("menys-ajust").disabled=valor<=camp.min;
   el("mes-ajust").disabled=valor>=camp.max;
@@ -962,7 +964,7 @@ function actualitzaBotonsMotor() {
 
 function preparaMotor() {
   const script=document.createElement("script");
-  script.src="../engine/illusion-engine.js";
+  script.src="../engine/illusion-engine.js?v=9";
   const informa=text=>{missatge("motor-llista",text);missatge("motor-fitxa",text);};
   const error=()=>informa("Visor indisponible. Revisa la publicació d’engine/illusion-engine.js i recarrega.");
   const limit=setTimeout(error,8000);
