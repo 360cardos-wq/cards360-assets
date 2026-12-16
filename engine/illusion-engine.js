@@ -8,6 +8,8 @@
   const campVertical = 60;
   const ampladaRelativa = 0.64;
   const controls = Object.freeze({
+    camp: Object.freeze({min: 35, max: 95, pas: 0.5, inicial: campVertical}),
+    pivot: Object.freeze({min: 0, max: 100, pas: 1, inicial: 50}),
     escala: Object.freeze({min: 10, max: 250, pas: 1, inicial: 100}),
     horitzontal: Object.freeze({min: -45, max: 45, pas: 0.1, inicial: 0}),
     vertical: Object.freeze({min: -45, max: 45, pas: 0.1, inicial: 0}),
@@ -62,7 +64,14 @@
       const nord = -Math.sin(alfa) * Math.sin(gamma) + Math.cos(alfa) * Math.sin(beta) * Math.cos(gamma);
       const angle = ios ? e.webkitCompassHeading : Math.atan2(est, nord) / rad;
       const gir = Math.atan2(-Math.cos(beta) * Math.sin(gamma), Math.sin(beta)) / rad;
-      const factor = anterior ? pes() : 1;
+      let factor = anterior ? pes() : 1;
+      // El visor reacciona de pressa als girs intencionats i filtra el soroll en repòs.
+      if (anterior && filtraGir) {
+        const canvi = Math.hypot(diferencia(angle, anterior.angle), altura - anterior.altura, diferencia(gir, anterior.gir));
+        const temps = limita(Date.now() - anterior.hora, 4, 100);
+        const resposta = limita((canvi * 1000 / temps - 5) / 35, 0, 1);
+        factor = 1 - Math.pow(1 - factor, temps / 16.67) * (1 - resposta);
+      }
       vectorX = (1 - factor) * vectorX + factor * Math.cos(angle * rad);
       vectorY = (1 - factor) * vectorY + factor * Math.sin(angle * rad);
       anterior = {
@@ -131,26 +140,112 @@
     };
   }
 
-  // Projecció de Rex: amplada relativa al visor i camp vertical independent de l'escala.
-  function projecta(amplada, alcada, ancoratge, orientacio, ajustos, proporcio) {
-    const azimut = diferencia(ancoratge.azimut + ajustos.horitzontal, orientacio.rumb);
-    const elevacio = ancoratge.elevacio + ajustos.vertical - orientacio.inclinacio;
-    if (Math.abs(azimut) >= 80 || Math.abs(elevacio) >= 80) return null;
-    const focal = alcada / (2 * Math.tan(campVertical * rad / 2));
-    const girCamera = ((ancoratge.girLateral ?? 0) - orientacio.gir) * rad;
-    const ampleImatge = alcada * ampladaRelativa * ajustos.escala / 100;
+  // Projectem una direcció del món sobre els tres eixos de la càmera.
+  function projecta(amplada, alcada, ancoratge, orientacio, ajustos, proporcio, aspecte = amplada / alcada) {
+    const delta = diferencia(ancoratge.azimut + ajustos.horitzontal, orientacio.rumb) * rad;
+    const elevacio = (ancoratge.elevacio + ajustos.vertical) * rad;
+    const pitch = orientacio.inclinacio * rad;
+    const nord = Math.cos(elevacio) * Math.cos(delta);
+    const est = Math.cos(elevacio) * Math.sin(delta);
+    const z = Math.sin(elevacio);
+    const profunditat = nord * Math.cos(pitch) + z * Math.sin(pitch);
+    if (profunditat < 0.1) return null;
+    // El vídeo omple el visor amb object-fit:cover. La retallada també afecta la focal.
+    const altVideo = Math.max(alcada, amplada / aspecte);
+    const focal = altVideo / (2 * Math.tan((ajustos.camp ?? campVertical) * rad / 2));
+    const dx = focal * est / profunditat;
+    const dy = focal * (nord * Math.sin(pitch) - z * Math.cos(pitch)) / profunditat;
+    const gir = orientacio.gir * rad;
+    const ample = alcada * ampladaRelativa * ajustos.escala / 100;
     return {
-      x:amplada / 2, y:alcada / 2,
-      dx:focal * Math.tan(azimut * rad), dy:-focal * Math.tan(elevacio * rad),
-      girCamera, girImatge:ajustos.rotacio * rad,
-      amplada:ampleImatge, alcada:ampleImatge * proporcio
+      x:amplada / 2 + dx * Math.cos(gir) - dy * Math.sin(gir),
+      y:alcada / 2 + dx * Math.sin(gir) + dy * Math.cos(gir),
+      rotacio:gir + (ajustos.rotacio - (ancoratge.girLateral ?? 0)) * rad,
+      amplada:ample, alcada:ample * proporcio, pivot:(ajustos.pivot ?? 50) / 100
     };
+  }
+
+  // Referència efímera del paisatge. Només comparem la lluminositat del vídeo, sense el PNG.
+  function creaSeguiment(video) {
+    const mostra = document.createElement("canvas");
+    const ctx = mostra.getContext("2d", {willReadFrequently:true});
+    const radi = 9, cerca = 16, marge = radi + cerca, costat = marge * 2 + 1;
+    mostra.width = mostra.height = costat;
+    let patro = null, instant = -1, correccio = null, girInicial = 0;
+    function reinicia() {
+      patro = correccio = null;
+      instant = -1;
+    }
+
+    function segueix(pos, ample, alt, gir) {
+      if (!ctx || !video.videoWidth || !video.videoHeight) return null;
+      const escala = Math.min(1, 320 / ample);
+      const zoom = Math.max(ample / video.videoWidth, alt / video.videoHeight);
+      const x = Math.round(pos.x * escala), y = Math.round(pos.y * escala);
+      if (x < marge || y < marge || x + marge >= ample * escala || y + marge >= alt * escala) {
+        correccio = null;
+        return null;
+      }
+      if (instant === video.currentTime) return correccio;
+      instant = video.currentTime;
+      const w = video.videoWidth * zoom, h = video.videoHeight * zoom;
+      ctx.drawImage(video, marge - x + (ample - w) * escala / 2,
+        marge - y + (alt - h) * escala / 2, w * escala, h * escala);
+      const pixels = ctx.getImageData(0, 0, costat, costat).data;
+      const gris = new Float32Array(costat * costat);
+      for (let i = 0; i < gris.length; i++) gris[i] = pixels[4 * i + 1];
+      if (!patro) {
+        const valors = [];
+        for (let j = -radi; j <= radi; j++) {
+          for (let i = -radi; i <= radi; i++) valors.push(gris[(marge + j) * costat + marge + i]);
+        }
+        const mitjana = valors.reduce((a,b) => a+b, 0) / valors.length;
+        const norma = Math.sqrt(valors.reduce((s,v) => s + (v - mitjana) ** 2, 0));
+        if (norma < 9 * Math.sqrt(valors.length)) return null;
+        patro = valors.map(v => (v - mitjana) / norma);
+        girInicial = gir;
+      }
+      // Correlació normalitzada. Rebutgem patrons ambigus, plans o massa diferents.
+      const angle = (gir - girInicial) * rad;
+      const offsets = [];
+      for (let j = -radi; j <= radi; j++) {
+        for (let i = -radi; i <= radi; i++) {
+          offsets.push(Math.round(i * Math.cos(angle) - j * Math.sin(angle)) +
+            costat * Math.round(i * Math.sin(angle) + j * Math.cos(angle)));
+        }
+      }
+      const limit = marge - Math.ceil(Math.SQRT2 * radi);
+      let millor = -1, mx = 0, my = 0;
+      const candidats = [];
+      for (let j = -limit; j <= limit; j++) {
+        for (let i = -limit; i <= limit; i++) {
+          const centre = (marge + j) * costat + marge + i;
+          let suma = 0, quadrats = 0, producte = 0;
+          for (let n = 0; n < patro.length; n++) {
+            const v = gris[centre + offsets[n]];
+            suma += v;
+            quadrats += v * v;
+            producte += patro[n] * v;
+          }
+          const energia = quadrats - suma * suma / patro.length;
+          if (energia < 25 * patro.length) continue;
+          const valor = producte / Math.sqrt(energia);
+          candidats.push({i,j,valor});
+          if (valor > millor) { millor = valor; mx = i; my = j; }
+        }
+      }
+      const ambigu = candidats.some(c => c.valor > millor - 0.045 && (c.i-mx)**2 + (c.j-my)**2 > 9);
+      correccio = millor >= 0.78 && !ambigu ? {x:(x + mx) / escala, y:(y + my) / escala} : null;
+      return correccio;
+    }
+    return {segueix, reinicia};
   }
 
   // Els jocs i l'eina poden obrir el mateix visor a partir de la mateixa fitxa exportada.
   function creaVisor({video, canvas, ancoratge, ajustos, imatge, informa = () => {}}) {
     const ctx = canvas.getContext("2d");
     const camera = creaCamera(video);
+    const seguiment = creaSeguiment(video);
     let parametres = ajustosValids(ajustos);
     let orientacio = null, missatgeSensor = "", marc = 0, sessio = 0, iniciat = false;
     const sensor = creaOrientacio({
@@ -172,27 +267,28 @@
       ctx.clearRect(0, 0, amplada, alcada);
       if (orientacio && Date.now() - orientacio.hora < 1200 && video.readyState >= 2 && !video.paused) {
         let visible = false;
-        const posicio = projecta(amplada, alcada, ancoratge, orientacio, parametres, imatge.naturalHeight / imatge.naturalWidth);
+        const posicio = projecta(amplada, alcada, ancoratge, orientacio, parametres,
+          imatge.naturalHeight / imatge.naturalWidth, video.videoWidth / video.videoHeight);
+        let punt = null;
         if (posicio && amplada && alcada) {
-          const cos = Math.cos(posicio.girCamera), sin = Math.sin(posicio.girCamera);
-          const centreX = posicio.x + cos * posicio.dx - sin * posicio.dy;
-          const centreY = posicio.y + sin * posicio.dx + cos * posicio.dy;
-          const rotacio = posicio.girCamera + posicio.girImatge;
-          const radiX = (Math.abs(Math.cos(rotacio)) * posicio.amplada + Math.abs(Math.sin(rotacio)) * posicio.alcada) / 2;
-          const radiY = (Math.abs(Math.sin(rotacio)) * posicio.amplada + Math.abs(Math.cos(rotacio)) * posicio.alcada) / 2;
+          punt = seguiment.segueix(posicio, amplada, alcada, orientacio.gir);
+          const x = punt?.x ?? posicio.x, y = punt?.y ?? posicio.y;
+          const cos = Math.cos(posicio.rotacio), sin = Math.sin(posicio.rotacio);
+          const desplacament = (0.5 - posicio.pivot) * posicio.alcada;
+          const centreX = x - sin * desplacament, centreY = y + cos * desplacament;
+          const radiX = (Math.abs(cos) * posicio.amplada + Math.abs(sin) * posicio.alcada) / 2;
+          const radiY = (Math.abs(sin) * posicio.amplada + Math.abs(cos) * posicio.alcada) / 2;
           visible = centreX + radiX > 0 && centreX - radiX < amplada && centreY + radiY > 0 && centreY - radiY < alcada;
+          if (visible) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(posicio.rotacio);
+            ctx.drawImage(imatge, -posicio.amplada / 2, -posicio.alcada * posicio.pivot, posicio.amplada, posicio.alcada);
+            ctx.restore();
+          }
         }
-        if (visible) {
-          ctx.save();
-          ctx.translate(posicio.x, posicio.y);
-          ctx.rotate(posicio.girCamera);
-          ctx.translate(posicio.dx, posicio.dy);
-          ctx.rotate(posicio.girImatge);
-          ctx.drawImage(imatge, -posicio.amplada / 2, -posicio.alcada / 2, posicio.amplada, posicio.alcada);
-          ctx.restore();
-        }
-        const rumb = "Rumb " + orientacio.rumb.toFixed(1) + "° · Elevació " + orientacio.inclinacio.toFixed(1) + "°";
-        informa(visible ? rumb : rumb + " · Imatge fora del visor", {preparat:true,visible});
+        const estat = !visible ? "Fora del visor" : punt ? "Seguiment visual" : "Sensors";
+        informa(estat + " · " + orientacio.rumb.toFixed(1) + "° · " + orientacio.inclinacio.toFixed(1) + "°", {preparat:true,visible});
       } else {
         informa(missatgeSensor || "Esperant la brúixola.", {preparat:false,visible:false});
       }
@@ -203,6 +299,7 @@
       sessio++;
       iniciat = false;
       cancelAnimationFrame(marc);
+      seguiment.reinicia();
       sensor.atura();
       camera.atura();
       orientacio = null;
@@ -212,7 +309,11 @@
 
     return {
       atura,
-      actualitza(valors) { parametres = ajustosValids(valors); },
+      actualitza(valors) {
+        const nous = ajustosValids(valors);
+        if (["horitzontal","vertical","camp"].some(clau => nous[clau] !== parametres[clau])) seguiment.reinicia();
+        parametres = nous;
+      },
       async inicia() {
         if (iniciat) return;
         iniciat = true;
