@@ -169,7 +169,7 @@
   function creaSeguiment(video) {
     const mostra = document.createElement("canvas");
     const ctx = mostra.getContext("2d", {willReadFrequently:true});
-    const radi = 9, cerca = 16, marge = radi + cerca, costat = marge * 2 + 1;
+    const radi = 9, cerca = 25, marge = radi + cerca, costat = marge * 2 + 1;
     mostra.width = mostra.height = costat;
     let patro = null, instant = -1, correccio = null, girInicial = 0;
     function reinicia() {
@@ -238,16 +238,22 @@
       correccio = millor >= 0.78 && !ambigu ? {x:(x + mx) / escala, y:(y + my) / escala} : null;
       return correccio;
     }
-    return {segueix, reinicia};
+    return {segueix, reinicia, tePatro:() => patro !== null};
   }
 
   // Els jocs i l'eina poden obrir el mateix visor a partir de la mateixa fitxa exportada.
-  function creaVisor({video, canvas, ancoratge, ajustos, imatge, informa = () => {}}) {
+  function creaVisor({video, canvas, ancoratge, ajustos, imatge, fixaVisual = false, informa = () => {}}) {
     const ctx = canvas.getContext("2d");
     const camera = creaCamera(video);
     const seguiment = creaSeguiment(video);
     let parametres = ajustosValids(ajustos);
     let orientacio = null, missatgeSensor = "", marc = 0, sessio = 0, iniciat = false;
+    let referencia = null, pendent = false, provaSuperada = false;
+    function reiniciaReferencia() {
+      seguiment.reinicia();
+      referencia = null;
+      pendent = provaSuperada = false;
+    }
     const sensor = creaOrientacio({
       actualitza(lectura, missatge) { orientacio = lectura; missatgeSensor = missatge; },
       declinacio:ancoratge.declinacioAplicada ?? 0,
@@ -271,7 +277,17 @@
           imatge.naturalHeight / imatge.naturalWidth, video.videoWidth / video.videoHeight);
         let punt = null;
         if (posicio && amplada && alcada) {
-          punt = seguiment.segueix(posicio, amplada, alcada, orientacio.gir);
+          if (!fixaVisual || pendent || referencia) {
+            punt = seguiment.segueix(posicio, amplada, alcada, orientacio.gir);
+          }
+          if (pendent && seguiment.tePatro() && punt) {
+            referencia = orientacio;
+            pendent = false;
+          }
+          if (referencia && punt && Math.hypot(diferencia(orientacio.rumb, referencia.rumb),
+              orientacio.inclinacio - referencia.inclinacio, diferencia(orientacio.gir, referencia.gir)) >= 5) {
+            provaSuperada = true;
+          }
           const x = punt?.x ?? posicio.x, y = punt?.y ?? posicio.y;
           const cos = Math.cos(posicio.rotacio), sin = Math.sin(posicio.rotacio);
           const desplacament = (0.5 - posicio.pivot) * posicio.alcada;
@@ -279,6 +295,7 @@
           const radiX = (Math.abs(cos) * posicio.amplada + Math.abs(sin) * posicio.alcada) / 2;
           const radiY = (Math.abs(sin) * posicio.amplada + Math.abs(cos) * posicio.alcada) / 2;
           visible = centreX + radiX > 0 && centreX - radiX < amplada && centreY + radiY > 0 && centreY - radiY < alcada;
+          if (fixaVisual && referencia && !punt) visible = false;
           if (visible) {
             ctx.save();
             ctx.translate(x, y);
@@ -287,8 +304,10 @@
             ctx.restore();
           }
         }
-        const estat = !visible ? "Fora del visor" : punt ? "Seguiment visual" : "Sensors";
-        informa(estat + " · " + orientacio.rumb.toFixed(1) + "° · " + orientacio.inclinacio.toFixed(1) + "°", {preparat:true,visible});
+        let estat = visible ? "Previsualitzaci\u00f3 per br\u00faixola" : "Fora del visor";
+        if (pendent) estat = "Busca textura al punt de suport o prem Fixar de nou";
+        if (referencia) estat = punt ? "Refer\u00e8ncia visual seguida" : "Refer\u00e8ncia perduda. Torna a enquadrar-la";
+        informa(estat, {preparat:true, visible, validable:visible && !!punt && provaSuperada});
       } else {
         informa(missatgeSensor || "Esperant la brúixola.", {preparat:false,visible:false});
       }
@@ -299,7 +318,7 @@
       sessio++;
       iniciat = false;
       cancelAnimationFrame(marc);
-      seguiment.reinicia();
+      reiniciaReferencia();
       sensor.atura();
       camera.atura();
       orientacio = null;
@@ -309,9 +328,13 @@
 
     return {
       atura,
+      fixaReferencia() {
+        reiniciaReferencia();
+        pendent = true;
+      },
       actualitza(valors) {
         const nous = ajustosValids(valors);
-        if (["horitzontal","vertical","camp"].some(clau => nous[clau] !== parametres[clau])) seguiment.reinicia();
+        if (["horitzontal","vertical","camp"].some(clau => nous[clau] !== parametres[clau])) reiniciaReferencia();
         parametres = nous;
       },
       async inicia() {
