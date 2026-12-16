@@ -238,7 +238,7 @@
 "use strict";
 
 // Contracte de camp de CucoAR (index.html): coordenades de l’observador i angles de la càmera.
-const versio = 13;
+const versio = 14;
 const config = {declinacio:0, durada:10000, interval:200, precisioMaxima:50, precisioBona:20, dispersioRumb:5, dispersioElevacio:3, precisioBruixola:20};
 const rad = Math.PI / 180;
 const normalitza = a => (a % 360 + 360) % 360;
@@ -1102,7 +1102,8 @@ function aturaOptica(text) {
 function guiaOptica(s) {
   const superior=s.girs.length%2===1;
   el("mira-optica").style.top=superior?"23%":"77%";
-  missatge("guia-optica",s.iniciat?"Gir "+(s.girs.length+1)+"/4 · Alinea el mateix punt i atura’t.":"Centra el punt llunyà a la creu inferior.");
+  const lloc=superior?"superior":"inferior";
+  missatge("guia-optica",(s.iniciat?"Gir "+(s.girs.length+1)+"/4 · ":"")+"Alinea el punt amb la creu "+lloc+" i prem Marcar.");
 }
 
 // Integram la rotació sobre l'eix horitzontal del telèfon en graus per segon.
@@ -1114,22 +1115,26 @@ function movimentOptic(e) {
   s.limit=setTimeout(()=>aturaOptica("S’ha interromput el giroscopi. Torna-ho a provar."),1500);
   const ara=e.timeStamp;
   const dt=s.anterior ? (ara-s.anterior.temps)/1000 : 0;
-  if (motor.horitzontal() || (s.iniciat && (dt>0.2 || ara-s.inici>12000))) {
-    aturaOptica("Mantén el mòbil vertical i completa cada gir en menys de 12 s.");
+  if (motor.horitzontal() || (s.iniciat && (dt>0.2 || ara-s.inici>30000))) {
+    aturaOptica("Mantén el mòbil vertical i completa cada gir en menys de 30 s.");
     return;
   }
   if (s.iniciat && dt>0) {
     s.angle+=(s.anterior.velocitat+r.beta)*dt/2;
-    s.desviacio+=Math.hypot(r.alpha,r.gamma)*dt;
+    s.girZ+=r.alpha*dt;
+    s.girY+=r.gamma*dt;
+  }
+  // El tremolor de la mà no ha de bloquejar el botó durant la pulsació.
+  if (!s.anterior) {
+    el("marca-optica").disabled=false;
+    guiaOptica(s);
   }
   s.anterior={temps:ara,velocitat:r.beta};
-  if (Math.hypot(r.alpha,r.beta,r.gamma)>2 || s.repos==null) s.repos=ara;
-  el("marca-optica").disabled=ara-s.repos<300;
 }
 
 async function obreOptica() {
   if (sessioOptica || !motor) return;
-  const s={camera:motor.creaCamera(fluxOptic),girs:[],angle:0,desviacio:0};
+  const s={camera:motor.creaCamera(fluxOptic),girs:[],angle:0,girY:0,girZ:0};
   sessioOptica=s;
   el("copia-optica").hidden=true;
   el("copia-optica").textContent="Copiar diagnòstic";
@@ -1145,7 +1150,7 @@ async function obreOptica() {
     if (s!==sessioOptica || !await s.camera.inicia() || s!==sessioOptica) return;
     s.flux=identificaFlux(fluxOptic);
     if (!s.flux) throw Error("El navegador no identifica la càmera.");
-    guiaOptica(s);
+    missatge("guia-optica","Esperant el giroscopi…");
     s.limit=setTimeout(()=>aturaOptica("No es reben lectures del giroscopi."),4000);
     window.addEventListener("devicemotion",movimentOptic);
   } catch(e) { if (sessioOptica===s) aturaOptica(e.message); }
@@ -1163,8 +1168,8 @@ function marcaOptica() {
   }
   if (s.iniciat) {
     const gir=Math.abs(s.angle);
-    if (gir<15 || gir>63 || s.desviacio>12 || (s.girs.length && s.angle*s.ultimGir>=0)) {
-      aturaOptica("Gir irregular. Repeteix inclinant el mòbil només amunt i avall.");
+    if (gir<15 || gir>63 || Math.hypot(s.girY,s.girZ)>12 || (s.girs.length && s.angle*s.ultimGir>=0)) {
+      missatge("guia-optica","Alinea el mateix punt amb la nova creu, inclinant el mòbil amunt o avall. Torna a prémer Marcar.");
       return;
     }
     s.girs.push(gir);
@@ -1193,8 +1198,7 @@ function marcaOptica() {
   s.iniciat=true;
   s.inici=s.anterior.temps;
   s.angle=s.desviacio=0;
-  s.repos=null;
-  el("marca-optica").disabled=true;
+  s.girY=s.girZ=0;
   guiaOptica(s);
 }
 
