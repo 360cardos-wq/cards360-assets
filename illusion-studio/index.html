@@ -68,7 +68,7 @@
     .camp .subfitxa p {overflow-wrap:anywhere}
     .camp .fitxa-link[data-estat="validada"] small {color:#237139}
     .camp .fitxa-link[data-estat="ajust"] small {color:#79500e}
-    .camp #ajust-visor {
+    .camp #optica,.camp #ajust-visor {
       position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;
       margin:0;padding:0;overflow:hidden;background:#111;color:#fff
     }
@@ -90,6 +90,11 @@
     .camp #galeria {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
     .camp #galeria button {overflow-wrap:anywhere}
     .camp #galeria img {width:100%;height:100px;object-fit:contain;display:block;background:#eef2f6;border-radius:10px;margin-bottom:6px}
+    .camp #flux-optic {position:absolute;inset:0;height:100%;width:100%}
+    #mira-optica {position:absolute;left:50%;transform:translate(-50%,-50%);font:40px/1 monospace;color:#ffe18d;text-shadow:0 0 4px #000;pointer-events:none}
+    #guia-optica {position:absolute;top:0;inset-inline:0;text-align:center;padding:8px;background:#182620ec;margin:0}
+    #optica .ajust-panell {display:flex;gap:8px}
+    #optica .ajust-panell button {flex:1}
   </style>
 </head>
 <body class="camp">
@@ -104,6 +109,17 @@
       <button id="nova" type="button" disabled>Nova il·lusió</button>
       <button id="exportar" class="sec" type="button" disabled>Exportar tot</button>
     </div>
+    <details class="subfitxa">
+      <summary>Calibrar la càmera</summary>
+      <p class="petit">A fora, tria un punt fix a 50 m o més. Amb el mòbil vertical, alinea el mateix detall amb cada creu. Inclina el mòbil des del mateix lloc i atura’t abans de marcar.</p>
+      <div class="accions">
+        <button id="obre-optica" type="button" disabled>Mesurar el camp de visió</button>
+        <p id="resultat-optic" role="status" class="petit"></p>
+        <button id="desa-optica" hidden type="button">Aplicar en aquesta càmera</button>
+        <button id="copia-optica" hidden type="button" class="sec">Copiar diagnòstic</button>
+        <button id="treu-optica" hidden type="button" class="sec">Desactivar calibratge</button>
+      </div>
+    </details>
     <p id="estat-llista" class="estat" role="status"></p>
   </section>
 
@@ -163,6 +179,15 @@
     </div>
   </section>
 
+  <dialog id="optica" aria-label="Calibratge">
+    <video id="flux-optic" playsinline muted></video>
+    <span id="mira-optica" aria-hidden="true">+</span>
+    <p id="guia-optica" role="status"></p>
+    <div class="ajust-panell">
+      <button id="surt-optica" type="button" class="sec">Sortir</button>
+      <button id="marca-optica" type="button" disabled>Marcar</button>
+    </div>
+  </dialog>
   <dialog id="ajust-visor" aria-label="Ajustar la il·lusió in situ">
     <video id="video-ajust" playsinline muted></video>
     <canvas id="capa-ajust" aria-hidden="true"></canvas>
@@ -213,7 +238,7 @@
 "use strict";
 
 // Contracte de camp de CucoAR (index.html): coordenades de l’observador i angles de la càmera.
-const versio = 12;
+const versio = 13;
 const config = {declinacio:0, durada:10000, interval:200, precisioMaxima:50, precisioBona:20, dispersioRumb:5, dispersioElevacio:3, precisioBruixola:20};
 const rad = Math.PI / 180;
 const normalitza = a => (a % 360 + 360) % 360;
@@ -863,6 +888,7 @@ function pintaControl() {
 function canviaAjust(valor) {
   if (!esborranyAjust) return;
   const clau=el("parametre-ajust").value;
+  if (clau==="camp" && esborranyAjust.campOptic) return;
   esborranyAjust.valors=motor.ajustosValids({...esborranyAjust.valors,[clau]:rodona(valor)});
   visorAjust?.actualitza(esborranyAjust.valors);
   pintaControl();
@@ -874,6 +900,8 @@ function pasAjust(direccio) {
 }
 
 function tancaAjust() {
+  el("parametre-ajust").querySelector('[value="camp"]').disabled=false;
+  el("video-ajust").onplaying=null;
   visorAjust?.atura();
   carregaAjust?.allibera();
   visorAjust=carregaAjust=esborranyAjust=null;
@@ -892,6 +920,7 @@ async function obreAjust() {
   missatge("estat-ajust","");
   missatge("lectura-ajust","Carregant la imatge.");
   el("ajust-visor").showModal();
+  preparaCampAjust(esborrany);
   const fitxa=actual;
   try {
     if (!await permis) throw Error("Cal donar permís a la brúixola.");
@@ -927,7 +956,9 @@ async function desaAjust(valida) {
     await actualitzaFitxa(id,f=>{
       if (f.imatge?.id!==imatge || f.mesura?.hora!==hora) throw Error("La imatge o la captura ha canviat. Torna a obrir la fitxa.");
       const validacio=valida?new Date().toISOString():null;
-      return {...f,ajustos:valors,validacio,validacioVisual:valida};
+      // El camp mesurat pertany al dispositiu i no a la fitxa compartida.
+      const ajustos=esborranyAjust.campOptic ? {...valors,camp:motor.ajustosValids(f.ajustos).camp} : valors;
+      return {...f,ajustos,validacio,validacioVisual:valida};
     });
     tancaAjust();
     mostraFitxa();
@@ -990,7 +1021,7 @@ el("rang-ajust").oninput=e=>canviaAjust(Number(e.target.value));
 el("menys-ajust").onclick=()=>pasAjust(-1);
 el("mes-ajust").onclick=()=>pasAjust(1);
 el("reinicia-ajust").onclick=()=>{
-  esborranyAjust.valors=motor.ajustosValids();
+  esborranyAjust.valors=motor.ajustosValids({camp:esborranyAjust.campOptic});
   visorAjust?.actualitza(esborranyAjust.valors);
   pintaControl();
 };
@@ -1005,6 +1036,186 @@ function actualitzaBotonsMotor() {
   el("obrir-visor").disabled=!motor;
   el("obrir-ajust").disabled=!motor||!actual?.mesura||!actual?.imatge?.url;
 }
+
+// Òptica del flux complet. El visor ja compensa el retall d'object-fit:cover.
+const clauOptica="cardos360.optica.v1";
+const fluxOptic=el("flux-optic");
+let sessioOptica=null, informeOptic=null, perfilOptic=null;
+try { perfilOptic=JSON.parse(localStorage.getItem(clauOptica)); } catch {}
+
+function identificaFlux(video) {
+  const pista=video.srcObject?.getVideoTracks()[0];
+  if (!pista || !video.videoWidth || !video.videoHeight) return null;
+  const dades=pista.getSettings();
+  const lent=dades.deviceId || pista.label;
+  if (!lent) return null;
+  return JSON.stringify([lent,video.videoWidth,video.videoHeight,dades.zoom,dades.resizeMode,dades.facingMode]);
+}
+
+function preparaCampAjust(esborrany) {
+  const video=el("video-ajust");
+  video.onplaying=()=>{
+    if (esborrany!==esborranyAjust || !perfilOptic) return;
+    if (perfilOptic.flux!==identificaFlux(video)) {
+      missatge("estat-ajust","Càmera o format diferent. S’utilitza el camp de la fitxa.");
+      return;
+    }
+    esborrany.campOptic=perfilOptic.camp;
+    esborrany.valors.camp=perfilOptic.camp;
+    el("parametre-ajust").querySelector('[value="camp"]').disabled=true;
+    visorAjust?.actualitza(esborrany.valors);
+    missatge("estat-ajust","Camp calibrat · "+graus(perfilOptic.camp));
+  };
+}
+
+function mostraPerfil() {
+  el("treu-optica").hidden=!perfilOptic;
+  el("desa-optica").hidden=true;
+  missatge("resultat-optic",perfilOptic?"Camp desat · "+graus(perfilOptic.camp):"");
+}
+
+// Dues mires simètriques. El quart recorregut és independent de l'estimació.
+function calculaOptica(girs,fraccio) {
+  const camps=girs.slice(0,3).map(g=>2*Math.atan(Math.tan(g*rad/2)/fraccio)/rad);
+  const camp=mitjana(camps);
+  const dispersio=Math.max(...camps)-Math.min(...camps);
+  const error=fov=>Math.abs(2*Math.atan(fraccio*Math.tan(fov*rad/2))/rad-girs[3]);
+  const acceptable=camps.every(v=>v>=35 && v<=95) && dispersio<=2 && error(camp)<=1;
+  return {camp:rodona(camp),girs:girs.map(g=>rodona(g,2)),dispersio:rodona(dispersio,2),
+    error60:rodona(error(60),2),errorCalibrat:rodona(error(camp),2),acceptable};
+}
+
+function tancaOptica() {
+  if (!sessioOptica) return;
+  clearTimeout(sessioOptica.limit);
+  sessioOptica.camera.atura();
+  sessioOptica=null;
+  window.removeEventListener("devicemotion",movimentOptic);
+  el("optica").close();
+}
+
+function aturaOptica(text) {
+  tancaOptica();
+  missatge("resultat-optic",text);
+}
+
+function guiaOptica(s) {
+  const superior=s.girs.length%2===1;
+  el("mira-optica").style.top=superior?"23%":"77%";
+  missatge("guia-optica",s.iniciat?"Gir "+(s.girs.length+1)+"/4 · Alinea el mateix punt i atura’t.":"Centra el punt llunyà a la creu inferior.");
+}
+
+// Integram la rotació sobre l'eix horitzontal del telèfon en graus per segon.
+function movimentOptic(e) {
+  const s=sessioOptica;
+  const r=e.rotationRate;
+  if (!s || ![r?.beta,r?.alpha,r?.gamma].every(Number.isFinite)) return;
+  clearTimeout(s.limit);
+  s.limit=setTimeout(()=>aturaOptica("S’ha interromput el giroscopi. Torna-ho a provar."),1500);
+  const ara=e.timeStamp;
+  const dt=s.anterior ? (ara-s.anterior.temps)/1000 : 0;
+  if (motor.horitzontal() || (s.iniciat && (dt>0.2 || ara-s.inici>12000))) {
+    aturaOptica("Mantén el mòbil vertical i completa cada gir en menys de 12 s.");
+    return;
+  }
+  if (s.iniciat && dt>0) {
+    s.angle+=(s.anterior.velocitat+r.beta)*dt/2;
+    s.desviacio+=Math.hypot(r.alpha,r.gamma)*dt;
+  }
+  s.anterior={temps:ara,velocitat:r.beta};
+  if (Math.hypot(r.alpha,r.beta,r.gamma)>2 || s.repos==null) s.repos=ara;
+  el("marca-optica").disabled=ara-s.repos<300;
+}
+
+async function obreOptica() {
+  if (sessioOptica || !motor) return;
+  const s={camera:motor.creaCamera(fluxOptic),girs:[],angle:0,desviacio:0};
+  sessioOptica=s;
+  el("copia-optica").hidden=true;
+  el("copia-optica").textContent="Copiar diagnòstic";
+  mostraPerfil();
+  el("marca-optica").disabled=true;
+  el("optica").showModal();
+  missatge("guia-optica","Obrint la càmera i el giroscopi…");
+  try {
+    const sensor=window.DeviceMotionEvent;
+    if (!sensor || (sensor.requestPermission && await sensor.requestPermission()!=="granted")) {
+      throw Error("Cal accés al giroscopi per mesurar la càmera.");
+    }
+    if (s!==sessioOptica || !await s.camera.inicia() || s!==sessioOptica) return;
+    s.flux=identificaFlux(fluxOptic);
+    if (!s.flux) throw Error("El navegador no identifica la càmera.");
+    guiaOptica(s);
+    s.limit=setTimeout(()=>aturaOptica("No es reben lectures del giroscopi."),4000);
+    window.addEventListener("devicemotion",movimentOptic);
+  } catch(e) { if (sessioOptica===s) aturaOptica(e.message); }
+}
+
+function marcaOptica() {
+  const s=sessioOptica;
+  if (!s?.anterior || el("marca-optica").disabled) return;
+  const ample=fluxOptic.clientWidth, alt=fluxOptic.clientHeight;
+  const altFlux=Math.max(alt,ample*fluxOptic.videoHeight/fluxOptic.videoWidth);
+  const fraccio=0.54*alt/altFlux;
+  if (s.flux!==identificaFlux(fluxOptic) || (s.iniciat && fraccio!==s.fraccio)) {
+    aturaOptica("Ha canviat el format del visor. Repeteix la mesura.");
+    return;
+  }
+  if (s.iniciat) {
+    const gir=Math.abs(s.angle);
+    if (gir<15 || gir>63 || s.desviacio>12 || (s.girs.length && s.angle*s.ultimGir>=0)) {
+      aturaOptica("Gir irregular. Repeteix inclinant el mòbil només amunt i avall.");
+      return;
+    }
+    s.girs.push(gir);
+    s.ultimGir=s.angle;
+  }
+  if (s.girs.length===4) {
+    informeOptic={versio,data:new Date().toISOString(),resolucio:[fluxOptic.videoWidth,fluxOptic.videoHeight],
+      visor:[ample,alt],fraccio,...calculaOptica(s.girs,fraccio)};
+    const d=informeOptic;
+    tancaOptica();
+    el("copia-optica").hidden=false;
+    el("desa-optica").hidden=!d.acceptable;
+    el("desa-optica").onclick=()=>{
+      const perfil={flux:s.flux,camp:d.camp};
+      try {
+        localStorage.setItem(clauOptica,JSON.stringify(perfil));
+        perfilOptic=perfil;
+        mostraPerfil();
+      } catch { missatge("resultat-optic","No s’ha pogut desar al navegador."); }
+    };
+    missatge("resultat-optic","Camp vertical "+graus(d.camp)+" · Error del quart gir amb 60°: "+d.error60+
+      "° · Amb calibratge: "+d.errorCalibrat+"°."+(d.acceptable?"":" Mesura inconsistent. Repeteix-la."));
+    return;
+  }
+  s.fraccio=fraccio;
+  s.iniciat=true;
+  s.inici=s.anterior.temps;
+  s.angle=s.desviacio=0;
+  s.repos=null;
+  el("marca-optica").disabled=true;
+  guiaOptica(s);
+}
+
+el("obre-optica").onclick=obreOptica;
+el("marca-optica").onclick=marcaOptica;
+el("surt-optica").onclick=tancaOptica;
+el("optica").oncancel=tancaOptica;
+el("treu-optica").onclick=()=>{
+  try { localStorage.removeItem(clauOptica); }
+  catch { missatge("resultat-optic","No s’ha pogut desactivar."); return; }
+  perfilOptic=null;
+  mostraPerfil();
+};
+el("copia-optica").onclick=async()=>{
+  const text=JSON.stringify(informeOptic,null,2);
+  try { await navigator.clipboard.writeText(text); el("copia-optica").textContent="Diagnòstic copiat"; }
+  catch { missatge("resultat-optic",text); }
+};
+window.addEventListener("pagehide",tancaOptica);
+document.addEventListener("visibilitychange",()=>{if(document.hidden)tancaOptica();});
+mostraPerfil();
 
 function preparaMotor() {
   const script=document.createElement("script");
@@ -1022,6 +1233,7 @@ function preparaMotor() {
       sensor=estat;
     }});
     motor=api;
+    el("obre-optica").disabled=false;
     informa("");
     actualitzaBotonsMotor();
   },{once:true});
