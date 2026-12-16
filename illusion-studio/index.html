@@ -1,0 +1,1002 @@
+<!doctype html>
+<html lang="ca">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#26332d">
+  <title>Illusion Studio · Cardós 360</title>
+  <link rel="stylesheet" href="../campirme-pwa/styles.css">
+  <style>
+    body.camp {
+      --text-xs:13px;
+      --text-s:15px;
+      --text-m:17px;
+      --text-l:18px;
+      --text-xl:clamp(20px,5.5vw,25px);
+      --text-xxl:clamp(24px,6.5vw,30px);
+      --camp-verd:#26332d;
+      --camp-progres:#4ade80;
+      margin:0;
+      line-height:1.45;
+    }
+    .camp [hidden] {display:none!important}
+    .camp main {width:min(100%,560px);margin:auto;padding:12px 12px max(16px,env(safe-area-inset-bottom))}
+    .camp header {display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;color:var(--camp-verd)}
+    .camp h1,.camp h2 {margin:0 0 12px;line-height:1.15;overflow-wrap:anywhere}
+    .camp p {margin:8px 0}
+    .camp .card {padding:16px;margin-bottom:12px}
+    .camp .accions,.camp form {display:grid;gap:8px}
+    .camp .parella {grid-template-columns:repeat(2,minmax(0,1fr))}
+    .camp #enrere {grid-column:1/-1}
+    .camp #eliminar {grid-column:2}
+    .camp label {display:block;font-size:var(--text-s);font-weight:700}
+    .camp input:not([type=checkbox]),.camp textarea,.camp select {
+      width:100%;margin:4px 0 0;padding:10px 12px;min-height:44px;
+      border:1px solid #d8dfda;border-radius:12px;background:#fff;color:var(--camp-verd);
+      font:inherit;font-size:16px;box-shadow:none;
+    }
+    .camp textarea {min-height:72px;resize:vertical}
+    .camp #copia-manual {min-height:160px}
+    .camp button {
+      margin:0;width:100%;min-height:48px;padding:10px 12px;border:2px solid var(--camp-verd);
+      border-radius:18px;background:var(--camp-verd);color:#fff;font-size:var(--text-s);
+      font-weight:800;line-height:1.2;box-shadow:none;transform:none;
+    }
+    .camp button.sec,.camp .fitxa-link {background:#fff;color:var(--camp-verd)}
+    .camp button:disabled {opacity:.55}
+    .camp button:focus-visible {outline:3px solid #2563eb;outline-offset:2px}
+    .camp .petit,.camp .estat {font-size:var(--text-s)}
+    .camp .avis {color:#8d1712}
+    .camp #fitxes {list-style:none;padding:0;display:grid;gap:8px;margin:12px 0}
+    .camp .fitxa-link {text-align:left;overflow-wrap:anywhere}
+    .camp .fitxa-link small {display:block;margin-top:3px}
+    .camp #imatge-visor {position:relative;overflow:hidden;background:#222;border-radius:16px}
+    .camp video {display:block;width:100%;height:min(53vh,480px);object-fit:cover}
+    .camp .creu {
+      position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:29px;height:29px;
+      color:#fff;filter:drop-shadow(0 1px 2px #000);pointer-events:none;
+    }
+    .camp .creu::before,.camp .creu::after {content:"";position:absolute;background:currentColor;top:50%;left:50%;transform:translate(-50%,-50%);border-radius:1px}
+    .camp .creu::before {width:100%;height:2px}
+    .camp .creu::after {width:2px;height:100%}
+    .camp progress {width:100%;height:13px;accent-color:var(--camp-progres)}
+    .camp dialog {width:min(92%,480px);margin:auto;border:0;color:inherit}
+    .camp dialog::backdrop {background:rgba(15,23,42,.58)}
+    .camp [role=status]:empty {display:none}
+    .camp .subfitxa {padding:12px;border:1px solid #d8dfda;border-radius:16px}
+    .camp .subfitxa h2 {font-size:var(--text-m)}
+    .camp .subfitxa p {overflow-wrap:anywhere}
+    .camp .fitxa-link[data-estat="validada"] small {color:#237139}
+    .camp .fitxa-link[data-estat="ajust"] small {color:#79500e}
+    .camp #ajust-visor {
+      position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;
+      margin:0;padding:0;overflow:hidden;background:#111;color:#fff
+    }
+    .camp #video-ajust,.camp #capa-ajust {position:absolute;inset:0;width:100%;height:100%}
+    .camp #capa-ajust {pointer-events:none}
+    .camp .ajust-panell {
+      position:absolute;bottom:0;inset-inline:0;margin-inline:auto;width:min(100%,560px);
+      padding:10px 12px max(10px,env(safe-area-inset-bottom));background:#182620ec;
+      border-radius:16px 16px 0 0
+    }
+    .camp .ajust-panell p {margin:4px 0}
+    .camp .ajust-panell .accions {gap:6px}
+    .camp .ajust-panell button {min-height:44px;padding:7px 8px}
+    .camp .ajust-panell select {margin:0}
+    .camp .ajust-panell .regulador {display:grid;grid-template-columns:48px minmax(0,1fr) 48px;align-items:center;gap:8px}
+    .camp .ajust-panell input[type=range] {width:100%;padding:0;min-height:44px;background:transparent;accent-color:var(--camp-progres)}
+    .camp .ajust-panell .valor-ajust {display:flex;align-items:center;justify-content:space-between;gap:8px}
+    .camp #valor-ajust {min-width:5ch;text-align:right;font-variant-numeric:tabular-nums}
+    .camp #galeria {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+    .camp #galeria button {overflow-wrap:anywhere}
+    .camp #galeria img {width:100%;height:100px;object-fit:contain;display:block;background:#eef2f6;border-radius:10px;margin-bottom:6px}
+  </style>
+</head>
+<body class="camp">
+<main>
+  <header><strong>Cardós 360</strong><span class="petit">Eina de camp</span></header>
+  <section id="llista" class="card">
+    <h1>Illusion Studio</h1>
+    <p id="motor-llista" class="petit avis" role="status"></p>
+    <p id="magatzem" class="petit" role="status">Obrint les fitxes…</p>
+    <ul id="fitxes"></ul>
+    <div class="accions">
+      <button id="nova" type="button" disabled>Nova il·lusió</button>
+      <button id="exportar" class="sec" type="button" disabled>Exportar tot</button>
+    </div>
+    <p id="estat-llista" class="estat" role="status"></p>
+  </section>
+
+  <section id="editor" class="card" hidden>
+    <h1 id="titol">Nova il·lusió</h1>
+    <form id="formulari">
+      <label>Nom <input id="nom" maxlength="120" required></label>
+      <label>Descripció (opcional) <textarea id="notes" maxlength="1500" rows="2"></textarea></label>
+      <button id="obrir-visor" type="submit" value="visor" disabled>Obrir el visor</button>
+      <button id="desar-fitxa" class="sec" type="submit" value="fitxa">Desar la fitxa</button>
+    </form>
+    <p id="resum" class="petit"></p>
+    <p id="motor-fitxa" class="petit avis" role="status"></p>
+    <div class="accions">
+      <section id="recurs" class="accions subfitxa" hidden aria-labelledby="titol-recurs">
+        <h2 id="titol-recurs">Imatge de la il·lusió</h2>
+        <button id="triar-imatge" type="button" aria-expanded="false" aria-controls="galeria">Seleccionar il·lusió de GitHub</button>
+        <div id="galeria" hidden></div>
+        <details><summary>Vincular per URL</summary>
+          <label>URL de la imatge <input id="url-imatge" type="url" inputmode="url" autocomplete="off"></label>
+          <button id="vincular-imatge" class="sec" type="button">Vincular URL</button>
+        </details>
+        <p id="estat-imatge" class="petit" role="status"></p>
+        <button id="obrir-ajust" type="button" hidden>Ajustar in situ</button>
+      </section>
+      <div id="traspas" class="accions" hidden>
+        <details class="subfitxa">
+          <summary>Conversa habitual de Cardós 360</summary>
+          <label>Enllaç de la conversa <input id="url-conversa" type="url" inputmode="url" autocomplete="off"></label>
+          <button id="desar-conversa" class="sec" type="button">Desar l’enllaç</button>
+        </details>
+        <button id="copiar-obrir" type="button" hidden>Copiar i obrir la conversa</button>
+        <a id="obrir-conversa-manual" hidden>Obrir la conversa habitual</a>
+        <button id="copiar" class="sec" type="button">Copiar per a ChatGPT</button>
+        <button id="compartir" class="sec" type="button">Compartir amb ChatGPT</button>
+        <input id="fitxer-foto" type="file" accept="image/*" hidden>
+        <button id="compartir-foto" type="button" hidden>Compartir text i foto</button>
+        <textarea id="copia-manual" aria-label="Text per copiar" readonly hidden></textarea>
+      </div>
+      <div class="accions parella">
+        <button id="enrere" class="sec" type="button">Tornar a la llista</button>
+        <button id="eliminar" class="sec avis" type="button" hidden>Eliminar</button>
+      </div>
+    </div>
+    <p id="estat-fitxa" class="estat" role="status"></p>
+  </section>
+
+  <section id="visor" class="card" hidden>
+    <h1>Visor</h1>
+    <div id="imatge-visor">
+      <video id="video" playsinline muted></video>
+      <span class="creu" aria-hidden="true"></span>
+    </div>
+    <p id="lectures" class="petit">Esperant els sensors…</p>
+    <progress id="progres" aria-label="Progrés de la captura" max="10" value="0" hidden></progress>
+    <p id="estat-visor" class="estat" role="status"></p>
+    <div class="accions parella">
+      <button id="capturar" type="button" disabled>Capturar</button>
+      <button id="tancar-visor" class="sec" type="button">Tornar a la fitxa</button>
+    </div>
+  </section>
+
+  <dialog id="ajust-visor" aria-label="Ajustar la il·lusió in situ">
+    <video id="video-ajust" playsinline muted></video>
+    <canvas id="capa-ajust" aria-hidden="true"></canvas>
+    <div class="ajust-panell accions">
+      <p id="lectura-ajust" class="petit">Obrint la càmera.</p>
+      <div class="valor-ajust">
+        <select id="parametre-ajust" aria-label="Paràmetre d’ajust">
+          <option value="escala">Escala</option>
+          <option value="horitzontal">Desplaçament horitzontal</option>
+          <option value="vertical">Desplaçament vertical</option>
+          <option value="rotacio">Rotació</option>
+          <option value="estabilitzacio">Estabilització</option>
+        </select>
+        <output id="valor-ajust" for="rang-ajust"></output>
+      </div>
+      <div class="regulador">
+        <button id="menys-ajust" class="sec" type="button" aria-label="Reduir">&#8722;</button>
+        <input id="rang-ajust" type="range" aria-label="Valor del paràmetre">
+        <button id="mes-ajust" class="sec" type="button" aria-label="Augmentar">+</button>
+      </div>
+      <div class="accions parella">
+        <button id="reinicia-ajust" class="sec" type="button">Restablir ajustos</button>
+        <button id="tanca-ajust" class="sec" type="button">Tornar a la fitxa</button>
+        <button id="desa-ajust" type="button" disabled>Desar ajustos</button>
+        <button id="valida-ajust" type="button" disabled>Desar i validar</button>
+      </div>
+      <p id="estat-ajust" class="petit" role="status"></p>
+    </div>
+  </dialog>
+
+  <dialog id="revisio" class="card" aria-labelledby="titol-revisio">
+    <h2 id="titol-revisio">Revisa la captura</h2>
+    <p id="resum-revisio"></p>
+    <p id="avis-revisio" class="avis"></p>
+    <div class="accions">
+      <label id="camp-acceptar" hidden><input id="acceptar-avis" type="checkbox"> Accepto desar aquesta mesura amb avís</label>
+      <button id="desar-mesura" type="button">Desar la captura</button>
+      <button id="repetir" class="sec" type="button">Repetir la captura</button>
+      <button id="descartar" class="sec" type="button">Tornar a la fitxa</button>
+    </div>
+    <p id="estat-revisio" class="estat" role="status"></p>
+  </dialog>
+</main>
+<script>
+"use strict";
+
+// Contracte de camp de CucoAR (index.html): coordenades de l’observador i angles de la càmera.
+const versio = 8;
+const config = {declinacio:0, durada:10000, interval:200, precisioMaxima:50, precisioBona:20, dispersioRumb:5, dispersioElevacio:3, precisioBruixola:20};
+const rad = Math.PI / 180;
+const normalitza = a => (a % 360 + 360) % 360;
+const rodona = (v,decimals=1) => Number(v.toFixed(decimals));
+const mitjana = valors => valors.reduce((suma,v) => suma+v,0)/valors.length;
+const graus = v => v == null ? "—" : rodona(v)+"°";
+const metres = v => v == null ? "—" : rodona(v)+" m";
+const el = id => document.getElementById(id);
+const missatge = (id,text) => {if (el(id).textContent !== text) el(id).textContent=text;};
+function angular(valors) {
+  const x = mitjana(valors.map(v => Math.cos(v*rad)));
+  const y = mitjana(valors.map(v => Math.sin(v*rad)));
+  const resultant = Math.min(1,Math.hypot(x,y));
+  return {
+    angle:normalitza(Math.atan2(y,x)/rad),
+    dispersio:Math.sqrt(-2*Math.log(Math.max(Number.EPSILON,resultant)))/rad,
+    ambigu:resultant < .1
+  };
+}
+
+let db, fitxes=[], actual=null, desant=false;
+let gps=null, fix=null, errorGps="", sessio=0, rellotge=null, ronda=null, proposta=null;
+let fotoTemporal=null;
+let sensor="", lectura=null;
+let motor=null, cameraCaptura=null, orientacioCaptura=null;
+
+function llegirGps(pos) {
+  const c=pos.coords;
+  if (!Number.isFinite(pos.timestamp) || !coordenadesValides(c.latitude,c.longitude) ||
+      !Number.isFinite(c.accuracy) || c.accuracy<=0) return;
+  const nova={lat:c.latitude,lon:c.longitude,alt:Number.isFinite(c.altitude)?c.altitude:null,precisio:c.accuracy,hora:pos.timestamp};
+  if (!fix || pos.timestamp >= fix.hora) {
+    fix=nova;
+    errorGps="";
+  }
+  if (ronda && pos.timestamp>=ronda.inici && pos.timestamp<=ronda.inici+config.durada &&
+      c.accuracy<=config.precisioMaxima) ronda.gps.set(pos.timestamp,nova);
+}
+
+function qualitatOrientacio(mostres) {
+  const dispersioRumb=angular(mostres.map(v=>v.angle)).dispersio;
+  const centre=mitjana(mostres.map(v=>v.altura));
+  const dispersioElevacio=Math.sqrt(mitjana(mostres.map(v=>(v.altura-centre)**2)));
+  return {dispersioRumb,dispersioElevacio};
+}
+
+function calculaMesura(captura) {
+  const posicions=[...captura.gps.values()], mostres=captura.orientacio;
+  if (!posicions.length || !mostres.length) return null;
+  const angle=angular(mostres.map(v=>v.rumb));
+  if (angle.ambigu) return null;
+  const {dispersioRumb,dispersioElevacio}=qualitatOrientacio(mostres);
+  const altituds=posicions.map(p=>p.alt).filter(Number.isFinite);
+  const origenLon=posicions[0].lon;
+  const precisio=Math.max(...posicions.map(p=>p.precisio));
+  const punt={
+    lat:rodona(mitjana(posicions.map(p=>p.lat)),7),
+    lon:rodona(motor.diferencia(origenLon+mitjana(posicions.map(p=>motor.diferencia(p.lon,origenLon))),0),7),
+    alt:altituds.length?rodona(mitjana(altituds)):null,
+    precisio:rodona(precisio)
+  };
+  const precisionsRumb=mostres.map(v=>v.precisioRumb).filter(Number.isFinite);
+  const precisioRumb=precisionsRumb.length?Math.max(...precisionsRumb):null;
+  const fonts=[...new Set(mostres.map(v=>v.font))];
+  const cobertura=mostres[mostres.length-1].hora-mostres[0].hora;
+  const avisos=[];
+  if (posicions.length<2) avisos.push("Només s’ha rebut una lectura GPS.");
+  if (precisio>config.precisioBona) avisos.push("Precisió GPS baixa.");
+  if (mostres.length<20 || cobertura<7000) avisos.push("Poques lectures d’orientació.");
+  if (dispersioRumb>config.dispersioRumb) avisos.push("El rumb ha variat massa.");
+  if (dispersioElevacio>config.dispersioElevacio) avisos.push("La inclinació ha variat massa.");
+  if (precisioRumb>config.precisioBruixola) avisos.push("La brúixola indica precisió baixa.");
+  if (fonts.length>1) avisos.push("La font d’orientació ha canviat.");
+  const azimut=rodona(angle.angle)%360;
+  return {
+    versioEina:versio, hora:new Date(captura.inici+config.durada).toISOString(),
+    puntObservacio:punt, azimut, elevacio:rodona(mitjana(mostres.map(v=>v.inclinacio))),
+    girLateral:rodona(motor.diferencia(angular(mostres.map(v=>v.gir)).angle,0)),
+    declinacioAplicada:config.declinacio, fontOrientacio:fonts.join(" / "),
+    qualitat:{mostresGPS:posicions.length,mostresOrientacio:mostres.length,
+      precisioRumb,dispersioRumb:rodona(dispersioRumb),dispersioElevacio:rodona(dispersioElevacio),avisos,
+      acceptadaAmbAvis:false}
+  };
+}
+
+function coordenadesValides(lat,lon) {
+  return Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat)<=90 && Math.abs(lon)<=180;
+}
+
+function resumMesura(m) {
+  const q=m.qualitat;
+  return "GPS ±"+metres(m.puntObservacio.precisio)+" · Azimut "+graus(m.azimut)+
+    " · Elevació "+graus(m.elevacio)+" · Dispersió del rumb "+graus(q.dispersioRumb);
+}
+
+function vigilaVisor() {
+  const ara=Date.now();
+  const apte=lectura && ara-lectura.hora<1200 && !motor.horitzontal();
+  const precisio=fix && ara-fix.hora<=15000?fix.precisio:null;
+  if (ronda) {
+    if (apte && lectura.hora>=ronda.inici && lectura.hora<=ronda.inici+config.durada &&
+        ronda.orientacio.at(-1)!==lectura) ronda.orientacio.push(lectura);
+    el("progres").value=Math.min(config.durada,ara-ronda.inici)/1000;
+    if (ara-ronda.inici>=config.durada) {acabaCaptura();return;}
+  }
+  const mostres=ronda?.orientacio;
+  const dispersio=mostres?.length>1?qualitatOrientacio(mostres).dispersioRumb:null;
+  const gpsText=precisio===null?"Esperant el GPS":"GPS ±"+metres(precisio);
+  missatge("lectures",gpsText+" · Dispersió del rumb "+graus(dispersio));
+  el("capturar").disabled=!el("video").srcObject || el("video").readyState<2 || !apte || precisio===null || precisio>config.precisioMaxima || !!ronda || !!proposta || el("revisio").open;
+  if (ronda) return;
+  const estat=errorGps || sensor || (!apte?"Esperant la brúixola…":
+    precisio>config.precisioMaxima?"Senyal GPS molt feble. Espera una lectura millor.":
+    precisio===null?"Esperant una lectura GPS…":"Queda’t quiet i apunta la creu a l’objectiu.");
+  missatge("estat-visor",estat);
+}
+
+function aturaVisor() {
+  sessio++;
+  clearInterval(rellotge);
+  ronda=null; lectura=null; fix=null; sensor=""; errorGps="";
+  if (gps!==null) navigator.geolocation.clearWatch(gps);
+  gps=null;
+  orientacioCaptura?.atura();
+  cameraCaptura?.atura();
+  el("capturar").disabled=true;
+  el("progres").hidden=true;
+}
+
+async function obreVisor() {
+  aturaVisor();
+  el("editor").hidden=true; el("visor").hidden=false;
+  missatge("lectures","Esperant els sensors…");
+  missatge("estat-visor","Obrint la càmera…");
+  const id=sessio;
+  try {
+    if (!navigator.geolocation) throw Error("Cal accés al GPS.");
+    if (!await cameraCaptura.inicia() || id!==sessio) return;
+    orientacioCaptura.inicia();
+    gps=navigator.geolocation.watchPosition(pos=>{if(id===sessio)llegirGps(pos);},error=>{
+      if(id===sessio)errorGps=error.code===1?"Cal donar permís al GPS.":"Esperant senyal GPS.";
+    },{enableHighAccuracy:true,maximumAge:0,timeout:20000});
+    rellotge=setInterval(vigilaVisor,config.interval);
+    vigilaVisor();
+  } catch(e) {
+    if (id!==sessio) return;
+    aturaVisor();
+    missatge("estat-visor",e.message);
+  }
+}
+
+function comencaCaptura() {
+  if (el("capturar").disabled || !lectura || motor.horitzontal()) return;
+  ronda={inici:Date.now(),gps:new Map(),orientacio:[]};
+  el("capturar").disabled=true;
+  el("progres").hidden=false;
+  el("progres").value=0;
+  missatge("estat-visor","Mantén la creu fixa durant 10 segons.");
+}
+
+function acabaCaptura() {
+  proposta=calculaMesura(ronda);
+  ronda=null;
+  el("capturar").disabled=true;
+  el("progres").hidden=true;
+  el("titol-revisio").textContent=proposta?"Revisa la captura":"Captura incompleta";
+  missatge("resum-revisio",proposta?resumMesura(proposta):"Cal un GPS vàlid i un rumb estable. Espera senyal i torna-ho a provar.");
+  const avisos=proposta?.qualitat.avisos||[];
+  missatge("avis-revisio",avisos.join(" "));
+  missatge("estat-revisio","");
+  el("camp-acceptar").hidden=!avisos.length;
+  el("acceptar-avis").checked=false;
+  el("desar-mesura").hidden=!proposta;
+  el("desar-mesura").disabled=!!avisos.length;
+  el("revisio").showModal();
+}
+
+function dadesFitxa({id,nom,notes,mesura,perRepetir,imatge=null,ajustos=null,validacio=null}) {
+  let captura=null;
+  if (mesura) {
+    const {versioEina,hora,puntObservacio,azimut,elevacio,girLateral,declinacioAplicada,fontOrientacio,qualitat}=mesura;
+    captura={versioEina,hora,puntObservacio,azimut,elevacio,girLateral,declinacioAplicada,fontOrientacio,qualitat};
+  }
+  // Conservem el nom dels fitxers locals perquè es puguin tornar a vincular.
+  const recurs=imatge?{id:imatge.id,nomFitxer:imatge.nomFitxer,url:imatge.url||null}:null;
+  if (recurs && !recurs.url && recurs.nomFitxer?.toLowerCase()==="rex.png" && /\brex\b/i.test(nom)) {
+    recurs.url=new URL("rex.png",directori).href;
+  }
+  return {id,nom,notes,mesura:captura,perRepetir,imatge:recurs,ajustos,validacio};
+}
+
+function obreBase() {
+  return new Promise((ok,ko)=>{
+    const peticio=indexedDB.open("cardos-ancoratges",2);
+    peticio.onupgradeneeded=()=>{
+      const base=peticio.result;
+      if (!base.objectStoreNames.contains("projecte")) base.createObjectStore("projecte");
+    };
+    peticio.onerror=()=>ko(peticio.error);
+    peticio.onblocked=()=>missatge("magatzem","Tanca les altres pestanyes de l’eina per actualitzar les fitxes.");
+    peticio.onsuccess=()=>ok(peticio.result);
+  });
+}
+
+// Cada canvi llegeix i actualitza el registre dins la mateixa transacció.
+function canviaRegistre(canvi) {
+  return new Promise((ok,ko)=>{
+    const tx=db.transaction("projecte",canvi?"readwrite":"readonly");
+    const store=tx.objectStore("projecte"), lectura=store.get("dades");
+    let resultat,error;
+    lectura.onsuccess=()=>{
+      try {
+        const existents=(lectura.result?.fitxes||[]).filter(f=>typeof f?.id==="string" && typeof f.nom==="string" && Object.hasOwn(f,"mesura")).map(dadesFitxa);
+        resultat=canvi?canvi(existents):existents;
+        if (canvi) store.put({fitxes:resultat},"dades");
+      } catch(e) {error=e;tx.abort();}
+    };
+    tx.oncomplete=()=>{fitxes=resultat;ok();};
+    tx.onabort=()=>ko(error||tx.error||Error("No s’ha pogut desar al mòbil."));
+  });
+}
+
+async function guardaFitxa(f) {
+  await canviaRegistre(llista=>llista.some(v=>v.id===f.id)?llista.map(v=>v.id===f.id?f:v):[...llista,f]);
+  actual=f;
+}
+
+async function actualitzaFitxa(id,canvi) {
+  await canviaRegistre(llista=>{
+    if (!llista.some(f=>f.id===id)) throw Error("Aquesta fitxa ja no existeix.");
+    return llista.map(f=>f.id===id?canvi(f):f);
+  });
+  actual=fitxes.find(f=>f.id===id);
+}
+
+function estatIllusio(f) {
+  if (!f.mesura) return "pendent";
+  if (!f.imatge?.url) return "sense-imatge";
+  return f.validacio?"validada":"ajust";
+}
+
+const nomsEstat={pendent:"Pendent de captura","sense-imatge":"Sense imatge",ajust:"Pendent d’ajust",validada:"Validada"};
+
+function etiqueta(f) {
+  const qualitat=f.perRepetir || f.mesura?.qualitat.avisos.length;
+  return nomsEstat[estatIllusio(f)]+(qualitat?" · Per repetir":"");
+}
+
+function pintaMagatzem() {
+  missatge("magatzem",fitxes.length+(fitxes.length===1?" il·lusió desada":" il·lusions desades"));
+}
+
+function mostraLlista() {
+  tancaGaleria();
+  aturaVisor();
+  netejaComparticio();
+  actual=null;
+  el("editor").hidden=true; el("visor").hidden=true; el("llista").hidden=false;
+  el("fitxes").replaceChildren(...fitxes.map(f=>{
+    const fila=document.createElement("li"), boto=document.createElement("button"), estat=document.createElement("small");
+    boto.type="button"; boto.className="fitxa-link";
+    boto.textContent=f.nom;
+    boto.dataset.estat=estatIllusio(f);
+    estat.textContent=etiqueta(f);
+    boto.append(estat);
+    boto.onclick=()=>obreFitxa(f);
+    fila.append(boto);
+    return fila;
+  }));
+  pintaMagatzem();
+}
+
+function mostraFitxa() {
+  const existent=fitxes.some(f=>f.id===actual.id);
+  missatge("titol",actual.nom||"Nova il·lusió");
+  missatge("resum",(!existent?"":etiqueta(actual))+(actual.mesura?" · "+resumMesura(actual.mesura):""));
+  el("eliminar").hidden=!existent;
+  el("traspas").hidden=!existent;
+  el("recurs").hidden=!existent;
+  el("obrir-ajust").hidden=!actual.imatge;
+  actualitzaBotonsMotor();
+  tancaGaleria();
+  mostraImatge();
+  el("obrir-visor").textContent=actual.mesura?"Repetir la captura":"Obrir el visor";
+}
+
+function obreFitxa(f) {
+  if (desant) return;
+  actual=f;
+  netejaComparticio();
+  el("llista").hidden=true; el("visor").hidden=true; el("editor").hidden=false;
+  el("nom").value=f.nom;
+  el("notes").value=f.notes;
+  mostraFitxa();
+  mostraConversa();
+  missatge("estat-fitxa","");
+  if (!f.nom) el("nom").focus();
+}
+
+function llegirFormulari() {
+  const nom=el("nom").value.trim();
+  if (!nom) {el("nom").value="";el("nom").reportValidity();return null;}
+  return {...actual,nom,notes:el("notes").value.trim()};
+}
+
+function referenciaImatge(imatge) {
+  return imatge?{url:imatge.url,nomFitxer:imatge.nomFitxer}:null;
+}
+
+function textFitxa(f) {
+  const cap="Il·lusió de camp — Cardós 360\n";
+  const dades={versio,nom:f.nom,descripcio:f.notes,estat:etiqueta(f),...f.mesura,
+    imatge:referenciaImatge(f.imatge),
+    ajustos:f.imatge?(motor?.ajustosValids(f.ajustos)??f.ajustos):null,
+    validacio:f.validacio??null,
+    projeccio:motor?.projeccio??null
+  };
+  return cap+JSON.stringify(dades,null,2);
+}
+
+function netejaComparticio() {
+  fotoTemporal=null;
+  el("fitxer-foto").value="";
+  el("compartir-foto").hidden=true;
+  el("copia-manual").hidden=true;
+  el("copia-manual").value="";
+}
+
+async function copiaText(text,ambFoto=false) {
+  const sufix=ambFoto?" Adjunta la foto de la galeria al xat per separat.":"";
+  try {
+    await navigator.clipboard.writeText(text);
+    missatge("estat-fitxa","Text copiat."+sufix);
+    return true;
+  } catch {
+    const camp=el("copia-manual");
+    camp.value=text;
+    camp.hidden=false;
+    camp.focus();camp.select();
+    missatge("estat-fitxa","Copia el text seleccionat."+sufix);
+    return false;
+  }
+}
+
+function potCompartir(dades) {
+  try {return !!navigator.share && !!navigator.canShare?.(dades);}
+  catch {return false;}
+}
+
+async function comparteixFitxa(foto) {
+  if (!actual) return;
+  const text=textFitxa(actual);
+  const dades={text,files:[foto]};
+  if (!potCompartir(dades)) {
+    fotoTemporal=null;
+    el("compartir-foto").hidden=true;
+    await copiaText(text,true);
+    return;
+  }
+  try {
+    await navigator.share(dades);
+    netejaComparticio();
+  } catch(e) {
+    if (e.name==="AbortError") {netejaComparticio();return;}
+    if (e.name==="NotAllowedError" && el("compartir-foto").hidden) {
+      // Alguns navegadors perden el gest d’usuari quan es tanca la galeria.
+      el("compartir-foto").hidden=false;
+      missatge("estat-fitxa","Foto triada. Prem «Compartir text i foto».");
+      return;
+    }
+    fotoTemporal=null;
+    el("compartir-foto").hidden=true;
+    await copiaText(text,true);
+  }
+}
+
+function descarrega(fitxer) {
+  const url=URL.createObjectURL(fitxer);
+  const a=document.createElement("a");
+  a.href=url; a.download=fitxer.name;
+  document.body.append(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),30000);
+}
+
+async function exportaTot() {
+  const nom="cardos-illusions-"+new Date().toISOString().slice(0,10)+".json";
+  const fitxer=new File([JSON.stringify({versio,fitxes:fitxes.map(f=>({...f,imatge:referenciaImatge(f.imatge)}))},null,2)],nom,{type:"application/json"});
+  const dades={files:[fitxer]};
+  if (potCompartir(dades)) {
+    try {await navigator.share(dades);return;}
+    catch(e) {if(e.name==="AbortError")return;}
+  }
+  descarrega(fitxer);
+}
+
+function surtDelVisor() {
+  aturaVisor();
+  proposta=null;
+  if (el("revisio").open) el("revisio").close();
+  el("visor").hidden=true;
+  el("editor").hidden=false;
+  mostraFitxa();
+}
+
+async function descartaCaptura(repetir) {
+  if (desant) return;
+  if (!repetir && !actual.mesura && !actual.perRepetir) {
+    desant=true;
+    try {await actualitzaFitxa(actual.id,f=>({...f,perRepetir:true}));}
+    catch(e) {missatge("estat-revisio",e.message);return;}
+    finally {desant=false;}
+  }
+  proposta=null;
+  el("revisio").close();
+  if (repetir && el("video").srcObject) {
+    vigilaVisor();
+    missatge("estat-visor","Torna a apuntar i prem «Capturar».");
+  } else surtDelVisor();
+}
+
+el("nova").onclick=()=>obreFitxa({id:crypto.randomUUID(),nom:"",notes:"",mesura:null,perRepetir:false});
+el("enrere").onclick=()=>{if(!desant)mostraLlista();};
+el("formulari").onsubmit=async e=>{
+  e.preventDefault();
+  if (desant) return;
+  const f=llegirFormulari();
+  if (!f) return;
+  const visor=e.submitter?.value==="visor";
+  // Safari demana que el permís comenci amb el mateix gest que obre el visor.
+  if (visor && !motor) return;
+  const permis=visor?motor.demanaOrientacio():null;
+  desant=true;
+  try {
+    if (fitxes.some(v=>v.id===f.id)) await actualitzaFitxa(f.id,v=>({...v,nom:f.nom,notes:f.notes}));
+    else await guardaFitxa(f);
+    netejaComparticio();
+    mostraFitxa();
+    missatge("estat-fitxa","Fitxa desada.");
+    if (visor) {
+      if (await permis) await obreVisor();
+      else missatge("estat-fitxa","Cal donar permís a la brúixola per obrir el visor.");
+    }
+  } catch(e) {missatge("estat-fitxa",e.message);}
+  finally {desant=false;}
+};
+el("eliminar").onclick=async()=>{
+  if (desant || !confirm("Vols eliminar aquesta il·lusió del mòbil?")) return;
+  desant=true;
+  try {
+    const id=actual.id;
+    await canviaRegistre(llista=>llista.filter(f=>f.id!==id));
+    mostraLlista();
+    missatge("estat-llista","Il·lusió eliminada.");
+  } catch(e) {missatge("estat-fitxa",e.message);}
+  finally {desant=false;}
+};
+el("capturar").onclick=comencaCaptura;
+el("tancar-visor").onclick=()=>surtDelVisor();
+el("repetir").onclick=()=>descartaCaptura(true);
+el("descartar").onclick=()=>descartaCaptura(false);
+el("revisio").oncancel=e=>{e.preventDefault();descartaCaptura(false);};
+el("acceptar-avis").onchange=()=>{el("desar-mesura").disabled=!el("acceptar-avis").checked;};
+el("desar-mesura").onclick=async()=>{
+  if (desant || !proposta || (proposta.qualitat.avisos.length && !el("acceptar-avis").checked)) return;
+  desant=true;
+  el("desar-mesura").disabled=true;
+  try {
+    const mesura={...proposta,qualitat:{...proposta.qualitat,acceptadaAmbAvis:!!proposta.qualitat.avisos.length}};
+    await actualitzaFitxa(actual.id,f=>({...f,mesura,perRepetir:false,validacio:null}));
+    surtDelVisor();
+    missatge("estat-fitxa","Captura desada.");
+  } catch(e) {
+    missatge("estat-revisio",e.message);
+    el("desar-mesura").disabled=false;
+  } finally {desant=false;}
+};
+el("copiar").onclick=()=>copiaText(textFitxa(actual));
+el("compartir").onclick=()=>{netejaComparticio();el("fitxer-foto").click();};
+el("fitxer-foto").onchange=e=>{
+  fotoTemporal=e.target.files[0]||null;
+  e.target.value="";
+  if (fotoTemporal) comparteixFitxa(fotoTemporal);
+};
+el("compartir-foto").onclick=()=>{if(fotoTemporal)comparteixFitxa(fotoTemporal);};
+el("exportar").onclick=exportaTot;
+window.addEventListener("pagehide",()=>{aturaVisor();tancaAjust();});
+window.addEventListener("pageshow",e=>{
+  if (e.persisted && !el("visor").hidden && !el("revisio").open) surtDelVisor();
+});
+document.addEventListener("visibilitychange",()=>{
+  if (document.hidden && el("ajust-visor").open) tancaAjust();
+  if (document.hidden && !el("visor").hidden) {
+    if (el("revisio").open) aturaVisor();
+    else {
+      surtDelVisor();
+      missatge("estat-fitxa","Visor tancat. Torna’l a obrir per capturar.");
+    }
+  }
+});
+
+let visorAjust=null, esborranyAjust=null, carregaAjust=null, ajustVist=false, ajustPreparat=false;
+
+function mostraImatge() {
+  const imatge=actual.imatge;
+  el("url-imatge").value=imatge?.url||"";
+  const nom=imatge?.nomFitxer||"";
+  const avis=imatge&&!imatge.url?"Selecciona el recurs de GitHub.":"";
+  missatge("estat-imatge",[nom,avis,imatge&&!actual.mesura?"Fes la captura per poder ajustar-la.":""].filter(Boolean).join(" "));
+}
+
+function urlImatge(text) {
+  const url=new URL(text);
+  if (url.protocol!=="https:" && url.origin!==location.origin) throw Error("Fes servir una URL HTTPS de la imatge.");
+  if (url.username || url.password) throw Error("Fes servir una URL pública de la imatge.");
+  return url.href;
+}
+
+function carregaRecurs(imatge) {
+  const element=new Image();
+  let resol, rebutja, temporitzador;
+  const tasca=new Promise((ok,ko)=>{resol=ok;rebutja=ko;});
+  const neteja=()=>{
+    clearTimeout(temporitzador);
+    element.onload=element.onerror=null;
+  };
+  const falla=()=>{neteja();rebutja(Error("No s’ha pogut obrir la imatge. Comprova l’enllaç o tria-la de la galeria."));};
+  temporitzador=setTimeout(falla,12000);
+  element.onload=()=>{
+    clearTimeout(temporitzador);
+    if (element.naturalWidth) resol(element);
+    else falla();
+  };
+  element.onerror=falla;
+  element.src=imatge.url;
+  return {tasca,allibera(){neteja();rebutja(new DOMException("Imatge tancada","AbortError"));}};
+}
+
+// GitHub Pages serveix les imatges. Només consultem el directori quan s’obre la galeria.
+const directori=new URL("../illusions/",location.href);
+const cataleg="https://api.github.com/repos/360cardos-wq/cards360-assets/contents/illusions";
+let consultaGaleria=null;
+
+function tancaGaleria() {
+  consultaGaleria?.abort();
+  consultaGaleria=null;
+  el("galeria").replaceChildren();
+  el("galeria").hidden=true;
+  el("triar-imatge").setAttribute("aria-expanded","false");
+}
+
+async function obreGaleria() {
+  const llista=el("galeria");
+  if (!llista.hidden) {tancaGaleria();mostraImatge();return;}
+  const control=new AbortController();
+  consultaGaleria=control;
+  const limit=setTimeout(()=>control.abort(),8000);
+  llista.hidden=false;
+  el("triar-imatge").setAttribute("aria-expanded","true");
+  missatge("estat-imatge","Carregant la galeria…");
+  let noms=["rex.png"];
+  try {
+    const resposta=await fetch(cataleg,{signal:control.signal,cache:"no-cache"});
+    if (!resposta.ok) throw Error();
+    const entrades=await resposta.json();
+    noms=entrades.filter(v=>v.type==="file" && /\.(png|webp|jpe?g|avif)$/i.test(v.name)).map(v=>v.name).sort();
+    if (consultaGaleria!==control) return;
+    missatge("estat-imatge",noms.length?"":"La galeria és buida.");
+  } catch {
+    if (consultaGaleria!==control) return;
+    missatge("estat-imatge","Catàleg parcial. També pots vincular una URL.");
+  } finally {clearTimeout(limit);}
+  for (const nom of noms) {
+    const boto=document.createElement("button"), foto=new Image();
+    boto.type="button";boto.className="sec";
+    foto.alt="";foto.loading="lazy";
+    foto.src=new URL(encodeURIComponent(nom),directori).href;
+    boto.append(foto,nom);
+    boto.onclick=()=>vinculaImatge(foto.src);
+    llista.append(boto);
+  }
+}
+
+async function vinculaImatge(text) {
+  if (desant || !actual) return;
+  desant=true;
+  const id=actual.id;
+  let carrega;
+  try {
+    const url=urlImatge(text);
+    const nomFitxer=decodeURIComponent(new URL(url).pathname.split("/").pop())||"Imatge";
+    const imatge={id:crypto.randomUUID(),url,nomFitxer};
+    missatge("estat-imatge","Carregant la imatge…");
+    carrega=carregaRecurs(imatge);
+    await carrega.tasca;
+    await actualitzaFitxa(id,f=>f.imatge?.url===url?f:{...f,imatge,validacio:null});
+    mostraFitxa();
+    missatge("estat-fitxa","Imatge vinculada.");
+  } catch(e) {missatge("estat-imatge",e instanceof TypeError?"Revisa la URL de la imatge.":e.message);}
+  finally {carrega?.allibera();desant=false;}
+}
+
+function pintaControl() {
+  const clau=el("parametre-ajust").value;
+  const camp=motor.controls[clau];
+  const rang=el("rang-ajust"), valor=esborranyAjust.valors[clau];
+  rang.min=camp.min;rang.max=camp.max;rang.step=camp.pas;rang.value=valor;
+  const unitat=clau==="escala"||clau==="estabilitzacio"?"%":"°";
+  missatge("valor-ajust",valor.toLocaleString("ca",{maximumFractionDigits:1})+unitat);
+  el("menys-ajust").disabled=valor<=camp.min;
+  el("mes-ajust").disabled=valor>=camp.max;
+}
+
+function canviaAjust(valor) {
+  if (!esborranyAjust) return;
+  const clau=el("parametre-ajust").value;
+  esborranyAjust.valors=motor.ajustosValids({...esborranyAjust.valors,[clau]:rodona(valor)});
+  visorAjust?.actualitza(esborranyAjust.valors);
+  pintaControl();
+}
+
+function pasAjust(direccio) {
+  const clau=el("parametre-ajust").value;
+  canviaAjust(esborranyAjust.valors[clau]+direccio*motor.controls[clau].pas);
+}
+
+function tancaAjust() {
+  visorAjust?.atura();
+  carregaAjust?.allibera();
+  visorAjust=carregaAjust=esborranyAjust=null;
+  ajustVist=ajustPreparat=false;
+  if (el("ajust-visor").open) el("ajust-visor").close();
+}
+
+async function obreAjust() {
+  if (desant || !motor || !actual?.imatge || !actual.mesura || esborranyAjust) return;
+  const esborrany={id:actual.id,imatge:actual.imatge.id,hora:actual.mesura.hora,valors:motor.ajustosValids(actual.ajustos)};
+  esborranyAjust=esborrany;
+  const permis=motor.demanaOrientacio();
+  el("parametre-ajust").value="escala";
+  pintaControl();
+  el("desa-ajust").disabled=el("valida-ajust").disabled=true;
+  missatge("estat-ajust","");
+  missatge("lectura-ajust","Carregant la imatge.");
+  el("ajust-visor").showModal();
+  const fitxa=actual;
+  try {
+    if (!await permis) throw Error("Cal donar permís a la brúixola.");
+    if (esborranyAjust!==esborrany) return;
+    carregaAjust=carregaRecurs(fitxa.imatge);
+    const imatge=await carregaAjust.tasca;
+    if (esborranyAjust!==esborrany) return;
+    missatge("lectura-ajust","Obrint la càmera.");
+    visorAjust=motor.creaVisor({
+      video:el("video-ajust"),canvas:el("capa-ajust"),ancoratge:fitxa.mesura,ajustos:esborrany.valors,imatge,
+      informa(text,estat){
+        missatge("lectura-ajust",text);
+        ajustPreparat ||= estat.preparat;
+        ajustVist ||= estat.visible;
+        el("desa-ajust").disabled=desant||!ajustPreparat;
+        el("valida-ajust").disabled=desant||!ajustVist;
+      }
+    });
+    await visorAjust.inicia();
+  } catch(e) {
+    if (esborranyAjust!==esborrany) return;
+    missatge("lectura-ajust","Ajust pendent.");
+    missatge("estat-ajust",e.message);
+  }
+}
+
+async function desaAjust(valida) {
+  if (desant || !esborranyAjust || !(valida?ajustVist:ajustPreparat)) return;
+  desant=true;
+  try {
+    const {id,imatge,hora,valors}=esborranyAjust;
+    await actualitzaFitxa(id,f=>{
+      if (f.imatge?.id!==imatge || f.mesura?.hora!==hora) throw Error("La imatge o la captura ha canviat. Torna a obrir la fitxa.");
+      const anteriors=motor.ajustosValids(f.ajustos);
+      const modificats=Object.keys(valors).some(clau=>valors[clau]!==anteriors[clau]);
+      const validacio=valida?new Date().toISOString():modificats?null:f.validacio;
+      return {...f,ajustos:valors,validacio};
+    });
+    tancaAjust();
+    mostraFitxa();
+    missatge("estat-fitxa",valida?"Il·lusió validada.":"Ajustos desats.");
+  } catch(e) {missatge("estat-ajust",e.message);}
+  finally {desant=false;}
+}
+
+const clauConversa="cardos-ancoratges-conversa";
+let conversa="";
+try {conversa=urlConversa(localStorage.getItem(clauConversa)||"");} catch {}
+
+function urlConversa(text) {
+  if (!text) return "";
+  const url=new URL(text);
+  const ruta=/^\/(?:g\/[a-zA-Z0-9_-]+\/)?c\/[a-zA-Z0-9_-]+\/?$/;
+  if (url.origin!=="https://chatgpt.com" || url.username || url.password || !ruta.test(url.pathname)) {
+    throw Error("Enganxa l’adreça de la conversa oberta a chatgpt.com.");
+  }
+  return url.origin+url.pathname;
+}
+
+function mostraConversa() {
+  el("url-conversa").value=conversa;
+  el("copiar-obrir").hidden=!conversa;
+  el("obrir-conversa-manual").hidden=true;
+}
+
+el("desar-conversa").onclick=()=>{
+  try {
+    const url=urlConversa(el("url-conversa").value.trim());
+    localStorage.setItem(clauConversa,url);
+    conversa=url;
+    mostraConversa();
+    missatge("estat-fitxa",url?"Conversa habitual desada.":"Enllaç eliminat.");
+  } catch {missatge("estat-fitxa","Enganxa l’adreça de la conversa oberta a chatgpt.com.");}
+};
+el("copiar-obrir").onclick=async()=>{
+  if (!conversa || !actual) return;
+  if (await copiaText(textFitxa(actual),true)) {location.assign(conversa);return;}
+  el("obrir-conversa-manual").href=conversa;
+  el("obrir-conversa-manual").hidden=false;
+};
+el("vincular-imatge").onclick=()=>vinculaImatge(el("url-imatge").value.trim());
+el("triar-imatge").onclick=obreGaleria;
+el("obrir-ajust").onclick=obreAjust;
+el("tanca-ajust").onclick=()=>{if(!desant)tancaAjust();};
+el("ajust-visor").oncancel=e=>{e.preventDefault();if(!desant)tancaAjust();};
+el("parametre-ajust").onchange=pintaControl;
+el("rang-ajust").oninput=e=>canviaAjust(Number(e.target.value));
+el("menys-ajust").onclick=()=>pasAjust(-1);
+el("mes-ajust").onclick=()=>pasAjust(1);
+el("reinicia-ajust").onclick=()=>{
+  esborranyAjust.valors=motor.ajustosValids();
+  visorAjust?.actualitza(esborranyAjust.valors);
+  pintaControl();
+};
+el("desa-ajust").onclick=()=>desaAjust(false);
+el("valida-ajust").onclick=()=>desaAjust(true);
+
+function actualitzaBotonsMotor() {
+  el("obrir-visor").disabled=!motor;
+  el("obrir-ajust").disabled=!motor||!actual?.mesura||!actual?.imatge?.url;
+}
+
+function preparaMotor() {
+  const script=document.createElement("script");
+  script.src="../engine/illusion-engine.js";
+  const informa=text=>{missatge("motor-llista",text);missatge("motor-fitxa",text);};
+  const error=()=>informa("Visor indisponible. Revisa la publicació d’engine/illusion-engine.js i recarrega.");
+  const limit=setTimeout(error,8000);
+  script.addEventListener("load",()=>{
+    clearTimeout(limit);
+    const api=window.MotorIllusions;
+    if (typeof api?.creaCamera!=="function" || typeof api?.creaOrientacio!=="function") {error();return;}
+    cameraCaptura=api.creaCamera(el("video"));
+    orientacioCaptura=api.creaOrientacio({declinacio:config.declinacio,actualitza(mostra,estat){
+      lectura=mostra;
+      sensor=estat;
+    }});
+    motor=api;
+    informa("");
+    actualitzaBotonsMotor();
+  },{once:true});
+  script.addEventListener("error",()=>{clearTimeout(limit);error();},{once:true});
+  document.head.append(script);
+}
+
+async function inicia() {
+  try {
+    db=await obreBase();
+    db.onversionchange=()=>{db.close();location.reload();};
+    await canviaRegistre();
+    mostraLlista();
+    el("nova").disabled=el("exportar").disabled=false;
+  } catch(e) {
+    missatge("magatzem","No s’han pogut obrir les fitxes. Prova fora del mode privat o tanca les altres pestanyes de l’eina.");
+  }
+}
+inicia();
+preparaMotor();
+
+</script>
+</body>
+</html>
