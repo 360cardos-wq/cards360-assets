@@ -2,11 +2,12 @@
 
 // L’àmbit del registre és ancoratges.html. El joc i la resta d’activitats queden fora.
 const prefix="cardos-ancoratges-v";
-const versio=5;
+const versio=6;
 const nomCache=prefix+versio;
 const pagina=new URL("ancoratges.html",self.location.href);
 const estil=new URL("../campirme-pwa/styles.css",pagina);
-const recursos=[pagina,estil];
+const motor=new URL("../engine/illusion-engine.js",pagina);
+const recursos=[pagina,estil,motor];
 
 self.addEventListener("install",event=>{
   event.waitUntil((async()=>{
@@ -50,5 +51,7 @@ self.addEventListener("fetch",event=>{
     event.respondWith(ambReserva(event.request,pagina));
   } else if (event.request.destination==="style" && url.pathname===estil.pathname) {
     event.respondWith(ambReserva(event.request,estil));
+  } else if (event.request.destination==="script" && url.pathname===motor.pathname) {
+    event.respondWith(ambReserva(event.request,motor));
   }
 });
