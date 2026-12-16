@@ -120,7 +120,8 @@
     <div class="accions">
       <section id="recurs" class="accions subfitxa" hidden aria-labelledby="titol-recurs">
         <h2 id="titol-recurs">Imatge de la il·lusió</h2>
-        <button id="triar-imatge" type="button" aria-expanded="false" aria-controls="galeria">Seleccionar il·lusió de GitHub</button>
+        <label>Imatge de GitHub<select id="imatge-github"></select></label>
+        <button id="triar-imatge" type="button" aria-expanded="false" aria-controls="galeria">Veure miniatures</button>
         <div id="galeria" hidden></div>
         <details><summary>Vincular per URL</summary>
           <label>URL de la imatge <input id="url-imatge" type="url" inputmode="url" autocomplete="off"></label>
@@ -215,7 +216,7 @@
 "use strict";
 
 // Contracte de camp de CucoAR (index.html): coordenades de l’observador i angles de la càmera.
-const versio = 10;
+const versio = 11;
 const config = {declinacio:0, durada:10000, interval:200, precisioMaxima:50, precisioBona:20, dispersioRumb:5, dispersioElevacio:3, precisioBruixola:20};
 const rad = Math.PI / 180;
 const normalitza = a => (a % 360 + 360) % 360;
@@ -499,6 +500,7 @@ function mostraFitxa() {
   actualitzaBotonsMotor();
   tancaGaleria();
   mostraImatge();
+  if (existent) carregaCataleg();
   el("obrir-visor").textContent=actual.mesura?"Repetir la captura":"Obrir el visor";
 }
 
@@ -766,17 +768,24 @@ function tancaGaleria() {
   el("triar-imatge").setAttribute("aria-expanded","false");
 }
 
-async function obreGaleria() {
-  const llista=el("galeria");
-  if (!llista.hidden) {tancaGaleria();mostraImatge();return;}
+// Omplim el desplegable en obrir la fitxa. Les miniatures es carreguen a demanda.
+function ompleSelector(noms) {
+  const selector=el("imatge-github");
+  selector.replaceChildren(new Option(noms.length?"Tria una imatge":"Cap imatge disponible",""));
+  for (const nom of noms) {
+    const url=new URL(encodeURIComponent(nom),directori).href;
+    selector.add(new Option(nom,url,false,url===actual.imatge?.url));
+  }
+  if (!el("galeria").hidden) pintaMiniatures();
+}
+
+async function carregaCataleg() {
   const control=new AbortController();
   consultaGaleria=control;
-  const limit=setTimeout(()=>control.abort(),8000);
-  llista.hidden=false;
-  el("triar-imatge").setAttribute("aria-expanded","true");
-  missatge("estat-imatge","Carregant la galeria…");
+  const limit=setTimeout(()=>control.abort(),5000);
+  ompleSelector(["gat.png","rex.png"]);
   let noms=[];
-  let parcial=false;
+
   try {
     const resposta=await fetch(cataleg,{signal:control.signal,cache:"no-cache"});
     if (!resposta.ok) throw Error();
@@ -784,21 +793,34 @@ async function obreGaleria() {
     noms=entrades.filter(v=>v.type==="file").map(v=>v.name);
   } catch {
     if (consultaGaleria!==control) return;
-    parcial=true;
+
     try {
       // Un nou senyal permet consultar Pages quan GitHub ha trigat massa.
       const senyal=AbortSignal.timeout(4000);
       const resposta=await fetch(new URL("cataleg.json",directori),{signal:senyal,cache:"no-cache"});
       if (!resposta.ok) throw Error();
       noms=await resposta.json();
+      if (!Array.isArray(noms)) throw Error();
     } catch {
-      if (consultaGaleria===control) missatge("estat-imatge","No es pot carregar la galeria. Torna-ho a provar.");
-      return;
+      noms=["gat.png","rex.png"];
     }
   } finally {clearTimeout(limit);}
   if (consultaGaleria!==control) return;
   noms=[...new Set(noms.filter(nom=>typeof nom==="string" && /^[^/\\]+\.(png|webp|jpe?g|avif|gif)$/i.test(nom)))].sort();
-  missatge("estat-imatge",noms.length?(parcial?"Galeria de reserva.":""):"La galeria és buida.");
+  ompleSelector(noms);
+}
+
+function obreGaleria() {
+  const obrir=el("galeria").hidden;
+  el("galeria").hidden=!obrir;
+  el("triar-imatge").setAttribute("aria-expanded",String(obrir));
+  if (obrir) pintaMiniatures();
+}
+
+function pintaMiniatures() {
+  const llista=el("galeria");
+  llista.replaceChildren();
+  const noms=Array.from(el("imatge-github").options).slice(1).map(o=>o.text);
   for (const nom of noms) {
     const boto=document.createElement("button"), foto=new Image();
     boto.type="button";boto.className="sec";
@@ -954,6 +976,16 @@ el("copiar-obrir").onclick=async()=>{
 };
 el("vincular-imatge").onclick=()=>vinculaImatge(el("url-imatge").value.trim());
 el("triar-imatge").onclick=obreGaleria;
+el("imatge-github").onchange=async function() {
+  if (!this.value) return;
+  this.disabled=true;
+  try { await vinculaImatge(this.value); }
+  finally {
+    this.disabled=false;
+    this.value=actual?.imatge?.url||"";
+    if (this.selectedIndex<0) this.selectedIndex=0;
+  }
+};
 el("obrir-ajust").onclick=obreAjust;
 el("tanca-ajust").onclick=()=>{if(!desant)tancaAjust();};
 el("ajust-visor").oncancel=e=>{e.preventDefault();if(!desant)tancaAjust();};
