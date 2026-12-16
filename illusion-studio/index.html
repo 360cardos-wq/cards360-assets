@@ -93,8 +93,11 @@
     .camp #flux-optic {position:absolute;inset:0;height:100%;width:100%}
     #mira-optica {position:absolute;left:50%;transform:translate(-50%,-50%);font:40px/1 monospace;color:#ffe18d;text-shadow:0 0 4px #000;pointer-events:none}
     #guia-optica {position:absolute;top:0;inset-inline:0;text-align:center;padding:8px;background:#182620ec;margin:0}
-    #optica .ajust-panell {display:flex;gap:8px}
-    #optica .ajust-panell button {flex:1}
+    #optica .ajust-panell {display:flex;gap:8px;z-index:3}
+    #optica .ajust-panell button {flex:1;min-height:56px;touch-action:manipulation}
+    #optica #marca-optica {background:var(--camp-progres);color:#182620}
+    #optica #zona-marca {position:absolute;inset:0;height:100%;background:transparent;border:0;touch-action:manipulation;z-index:1}
+    #optica #guia-optica,#optica #mira-optica {z-index:2;pointer-events:none}
   </style>
 </head>
 <body class="camp">
@@ -110,7 +113,7 @@
       <button id="exportar" class="sec" type="button" disabled>Exportar tot</button>
     </div>
     <details class="subfitxa">
-      <summary>Calibrar la càmera</summary>
+      <summary>Calibrar la càmera · v15</summary>
       <p class="petit">A fora, tria un punt fix a 50 m o més. Amb el mòbil vertical, alinea el mateix detall amb cada creu. Inclina el mòbil des del mateix lloc i atura’t abans de marcar.</p>
       <div class="accions">
         <button id="obre-optica" type="button" disabled>Mesurar el camp de visió</button>
@@ -181,11 +184,12 @@
 
   <dialog id="optica" aria-label="Calibratge">
     <video id="flux-optic" playsinline muted></video>
+    <button id="zona-marca" type="button" aria-label="Marcar tocant el visor"></button>
     <span id="mira-optica" aria-hidden="true">+</span>
     <p id="guia-optica" role="status"></p>
     <div class="ajust-panell">
       <button id="surt-optica" type="button" class="sec">Sortir</button>
-      <button id="marca-optica" type="button" disabled>Marcar</button>
+      <button id="marca-optica" type="button">Marcar</button>
     </div>
   </dialog>
   <dialog id="ajust-visor" aria-label="Ajustar la il·lusió in situ">
@@ -238,7 +242,7 @@
 "use strict";
 
 // Contracte de camp de CucoAR (index.html): coordenades de l’observador i angles de la càmera.
-const versio = 14;
+const versio = 15;
 const config = {declinacio:0, durada:10000, interval:200, precisioMaxima:50, precisioBona:20, dispersioRumb:5, dispersioElevacio:3, precisioBruixola:20};
 const rad = Math.PI / 180;
 const normalitza = a => (a % 360 + 360) % 360;
@@ -1103,7 +1107,9 @@ function guiaOptica(s) {
   const superior=s.girs.length%2===1;
   el("mira-optica").style.top=superior?"23%":"77%";
   const lloc=superior?"superior":"inferior";
-  missatge("guia-optica",(s.iniciat?"Gir "+(s.girs.length+1)+"/4 · ":"")+"Alinea el punt amb la creu "+lloc+" i prem Marcar.");
+  const pas=s.iniciat?s.girs.length+2:1;
+  missatge("marca-optica","Marcar "+pas+"/5");
+  missatge("guia-optica",(s.iniciat?"✓ Punt marcat. ":"")+"Alinea el punt amb la creu "+lloc+" i toca la imatge.");
 }
 
 // Integram la rotació sobre l'eix horitzontal del telèfon en graus per segon.
@@ -1125,10 +1131,7 @@ function movimentOptic(e) {
     s.girY+=r.gamma*dt;
   }
   // El tremolor de la mà no ha de bloquejar el botó durant la pulsació.
-  if (!s.anterior) {
-    el("marca-optica").disabled=false;
-    guiaOptica(s);
-  }
+  if (!s.anterior) guiaOptica(s);
   s.anterior={temps:ara,velocitat:r.beta};
 }
 
@@ -1139,7 +1142,7 @@ async function obreOptica() {
   el("copia-optica").hidden=true;
   el("copia-optica").textContent="Copiar diagnòstic";
   mostraPerfil();
-  el("marca-optica").disabled=true;
+  missatge("marca-optica","Marcar 1/5");
   el("optica").showModal();
   missatge("guia-optica","Obrint la càmera i el giroscopi…");
   try {
@@ -1158,7 +1161,11 @@ async function obreOptica() {
 
 function marcaOptica() {
   const s=sessioOptica;
-  if (!s?.anterior || el("marca-optica").disabled) return;
+  if (!s) return;
+  if (!s.anterior) {
+    missatge("guia-optica","Toc rebut. Espera que la càmera i el giroscopi estiguin a punt i torna a tocar.");
+    return;
+  }
   const ample=fluxOptic.clientWidth, alt=fluxOptic.clientHeight;
   const altFlux=Math.max(alt,ample*fluxOptic.videoHeight/fluxOptic.videoWidth);
   const fraccio=0.54*alt/altFlux;
@@ -1197,13 +1204,22 @@ function marcaOptica() {
   s.fraccio=fraccio;
   s.iniciat=true;
   s.inici=s.anterior.temps;
-  s.angle=s.desviacio=0;
+  s.angle=0;
   s.girY=s.girZ=0;
   guiaOptica(s);
 }
 
 el("obre-optica").onclick=obreOptica;
-el("marca-optica").onclick=marcaOptica;
+// Registrem l'angle en tocar el vidre, abans del moviment d'aixecar el dit.
+for (const boto of [el("marca-optica"),el("zona-marca")]) {
+  boto.onpointerdown=e=>{
+    if (e.isPrimary && e.button===0) marcaOptica();
+  };
+  // El clic de teclat i el de les eines d'accessibilitat no generen pointerdown.
+  boto.onclick=e=>{
+    if (e.detail===0 || !window.PointerEvent) marcaOptica();
+  };
+}
 el("surt-optica").onclick=tancaOptica;
 el("optica").oncancel=tancaOptica;
 el("treu-optica").onclick=()=>{
